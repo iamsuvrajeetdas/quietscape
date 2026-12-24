@@ -28,7 +28,7 @@ Rest the mouse on the notch. Your last copied texts, pictures and screenshots ar
 
 <img src="Share/notch.png" alt="The notch board with five pictures and five texts" width="462">
 
-Your copies never leave your Mac and are gone when you quit. Copies that a password app marks as secret are skipped. macOS asks once if Quietscape may see your Desktop, because screenshots are saved there. To switch the board off, click the menu bar icon and then Notch Board.
+Your copies never leave your Mac and are gone when you quit. Copies that a password app marks as secret are skipped. A password copied from anywhere else shows up on the board like any other text. macOS asks once if Quietscape may see your Desktop, because screenshots are saved there. To switch the board off, click the menu bar icon and then Notch Board.
 
 ## Battery
 
