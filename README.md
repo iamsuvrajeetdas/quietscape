@@ -65,6 +65,22 @@ You're done. Switch any time with the icon in the menu bar.
 
 </details>
 
+### Or install it with Git
+
+Your Mac builds the app itself this way, so macOS doesn't block it. You need Apple's free command line tools. If you don't have them, run `xcode-select --install` first.
+
+Paste this into Terminal:
+
+```bash
+git clone https://github.com/iamsuvrajeetdas/quietscape && cd quietscape && ./install.sh
+```
+
+Or paste this into Claude Code:
+
+```text
+Clone https://github.com/iamsuvrajeetdas/quietscape, read its README.md, then run ./install.sh and tell me if every check passed.
+```
+
 ## Wallpapers
 
 ![The eight wallpapers](Share/wallpapers.jpg)
