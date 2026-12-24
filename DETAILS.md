@@ -73,3 +73,5 @@ On 25 Dec 2026, on a MacBook Air M4, twice for 20 seconds with 12 copies running
 | Rice Terraces Vivid with the notch board, now | 0.3 mW | 0.1 to 0.2% | 16 MB |
 
 The first two rows are without the notch board and without the memory setting that the installed app uses. Copied pictures take up to 10 MB more.
+
+The installed app, with Snow Vanilla and the notch board in daily use, took 0.5 to 0.8 mW, 0.45 to 0.52% of one core and 14 to 21 MB.

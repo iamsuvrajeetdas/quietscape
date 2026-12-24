@@ -12,7 +12,8 @@ Free, 1 MB, for macOS 13 or later. [Use it as a screen saver](#use-it-as-a-scree
 
 1. Click the button above and open `Quietscape.dmg`.
 2. Drag Quietscape to Applications and open it there.
-3. macOS blocks it the first time, because I don't pay for an Apple developer account. Open System Settings, then Privacy & Security, scroll down and click Open Anyway.
+3. macOS says "Quietscape" Not Opened, because I don't pay for an Apple developer account. Click Done, not Move to Bin.
+4. Open System Settings, then Privacy & Security. Scroll down and click Open Anyway. You do this once per version.
 
 Pick a wallpaper in the window that opens. Later, use the icon in the menu bar to switch.
 
@@ -32,7 +33,7 @@ Your copies never leave your Mac and are gone when you quit. Copies that a passw
 
 ## Battery
 
-A wallpaper uses about 0.1 to 0.3% of one processor core on a MacBook Air M4. It stops when a window covers it or the display is off.
+In daily use it takes about half a percent of one processor core on a MacBook Air M4. It stops when a window covers it or the display is off.
 
 ## Remove it
 
