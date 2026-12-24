@@ -8,7 +8,7 @@ case "$1" in ""|--check|--live|--dmg) ;; *) echo "I do not know $1. Nothing was 
 [ "$1" = --check ] && out=${2:+$(mkdir -p "$2" && cd "$2" && pwd)}
 cd "$(dirname "$0")"
 id=io.github.iamsuvrajeetdas.quietscape
-version=1.2
+version=1.2.1
 rm -rf build
 trap 'rm -rf build' EXIT # nothing is left behind
 new=build/Quietscape.app

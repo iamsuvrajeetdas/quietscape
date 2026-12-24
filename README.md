@@ -4,18 +4,40 @@ Moving wallpapers for your Mac that barely touch the battery. If your Mac has a 
 
 <a href="https://github.com/iamsuvrajeetdas/quietscape/releases/latest/download/Quietscape.dmg"><img src="Share/download.svg" alt="Download for Mac" width="260"></a>
 
-Free, 1 MB, for macOS 13 or later. [Use it as a screen saver](#use-it-as-a-screen-saver)
+Free, 1 MB, for macOS 13 or later. [How to install it](#install), [how to use it as a screen saver](#use-it-as-a-screen-saver)
 
 ![The eight wallpapers](Share/wallpapers.jpg)
 
 ## Install
 
-1. Click the button above and open `Quietscape.dmg`.
-2. Drag Quietscape to Applications and open it there.
-3. macOS says "Quietscape" Not Opened, because I don't pay for an Apple developer account. Click Done, not Move to Bin.
-4. Open System Settings, then Privacy & Security. Scroll down and click Open Anyway. You do this once per version.
+macOS blocks Quietscape the first time, because I don't pay for an Apple developer account. The steps below show how to allow it. You need about two minutes.
 
-Pick a wallpaper in the window that opens. Later, use the icon in the menu bar to switch.
+**1. Drag it to Applications.** Click the download button and open `Quietscape.dmg` from your Downloads folder. Drag Quietscape onto the Applications folder.
+
+<img src="Share/step1.png" alt="An arrow from the Quietscape icon to the Applications folder" width="360">
+
+**2. Open it and click Done.** Open your Applications folder and double-click Quietscape. macOS says it was not opened. Don't click Move to Bin, which is called Move to Trash on some Macs.
+
+<img src="Share/step2.png" alt="The message that Quietscape was not opened, with a ring around Done" width="360">
+
+**3. Click Open Anyway in System Settings.** Click the Apple menu in the top left corner, then System Settings, then Privacy & Security. Scroll down to Security.
+
+<img src="Share/step3.png" alt="Privacy and Security in System Settings, with a ring around Open Anyway" width="360">
+
+**4. Click Open Anyway again.** Then type your Mac's password or use Touch ID.
+
+<img src="Share/step4.png" alt="The question whether to open Quietscape, with a ring around Open Anyway" width="360">
+
+**5. Pick a wallpaper.** Click the one you like. Later, use the icon in the menu bar to switch.
+
+<img src="Share/step5.png" alt="Four wallpapers, one of them chosen" width="360">
+
+### If it doesn't work
+
+- There is no Open Anyway button: double-click Quietscape again, click Done, and go straight back to Privacy & Security. The button disappears after about an hour.
+- It is still missing on a work or school Mac: only the people who manage that Mac can allow it.
+- You clicked Move to Bin: start again from step 1.
+- You installed a new version: macOS asks once more.
 
 ## Use it as a screen saver
 
