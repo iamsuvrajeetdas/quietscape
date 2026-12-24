@@ -55,6 +55,7 @@ if [ "$1" = --dmg ]; then
     mkdir -p build/Icon.iconset
     cp Share/Pictures.swift build/main.swift # Swift only allows loose code in a file with this name
     swiftc -O -swift-version 5 build/main.swift $shared -o build/pictures && build/pictures build
+    uv run --no-project --quiet --with pyoxipng python -c "import oxipng; oxipng.optimize('Share/stats.png', level=6)" # a quarter smaller, same picture
     iconutil -c icns build/Icon.iconset -o Share/Icon.icns
 fi
 cp Share/Icon.icns $new/Contents/Resources/

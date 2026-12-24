@@ -26,6 +26,18 @@ You stand in a high place and look down, as from the tree in the Amazon. This is
 - Things get smaller with distance in true perspective. `Style/Land.swift` does this: give it a `Camera` and the height of the land.
 - Evening or night suits the vivid style best. On average it should be less than half as bright as white.
 
+### The angles in use
+
+| Wallpaper | Where you stand | Looking down by | Turned | Horizon, from the bottom |
+|---|---|---|---|---|
+| Amazon Vanilla and Vivid | The top of a tall tree | Almost level, the river runs away from you | No | 53% |
+| Snow Vanilla and Vivid | 290 m up, on the side of a peak | 15 degrees | 29 degrees to the right | 76% |
+| Jodhpur Vivid | 112 m up, on the wall of the fort | 17 degrees | No | 80% |
+| Desert Vivid | 245 m up, on the crest of a dune | 18 degrees | 17 degrees to the right | 84% |
+| Rice Terraces Vivid | 210 m up, at the edge of the valley | 29 degrees | No | Above the picture |
+
+Between 15 and 30 degrees is the range that worked. A slight turn makes the long line run across the picture instead of straight away from you.
+
 ## The vanilla style
 
 | Part | Rule |
@@ -91,11 +103,14 @@ Every scene in both styles is stacked from back to front. Leave out what the sce
 
 | Layer | What it does | Example |
 |---|---|---|
+| View | Where you stand and how far you look down. Choose it first, it places all other layers | The side of a peak above the valley |
 | Ground | One flat dark color, or a glowing sky in the vivid style | Canopy green |
 | Sky | A few dots, almost empty | Stars, falling rain |
-| Far | Small and faded | Trees at the horizon |
-| Middle | The main thing, large and moving | The river |
-| Near | Big shapes at the edges that place the viewer | Leaves of your own tree |
+| Far | Small, pale and in the color of the sky | Snowy hills under the last light |
+| Middle | The main thing, with the long line that leads away | The river, the terraces, the dunes |
+| Moving part | One material that moves, and nothing else | Water, falling snow, blowing sand |
+| Small find | One thing to discover, often with a warm light | A monastery, a camp with a fire |
+| Near | The dark edge of the place you stand on | Leaves of your own tree, the wall of the fort |
 | Character | Only if the scene needs one | An owl in the snow |
 | Top bar | The joke | A cloud and an umbrella |
 

@@ -1,5 +1,5 @@
 # How Quietscape.dmg looks when it opens. Read by dmgbuild, see install.sh.
-format = "ULFO"
+format = "ULMO"
 files = ["build/Quietscape.app"]
 symlinks = {"Applications": "/Applications"}
 icon = "Share/Icon.icns"
