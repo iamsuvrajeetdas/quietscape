@@ -63,12 +63,13 @@ for j in $jobs; do wait $j; done
 lipo -create build/app-* -output $new/Contents/MacOS/Quietscape
 lipo -create build/saver-* -output $saver/Contents/MacOS/Quietscape
 strip -x $new/Contents/MacOS/Quietscape $saver/Contents/MacOS/Quietscape
-if [ "$1" = --dmg ]; then
+if [ "$1" = --dmg ] || [ "$1" = --release ]; then
     mkdir -p build/Icon.iconset
     cp Share/Pictures.swift build/main.swift # Swift only allows loose code in a file with this name
     swiftc -O -swift-version 5 build/main.swift $shared Notch/Art.swift Notch/Place.swift -o build/pictures && build/pictures build
     uv run --no-project --quiet --with pillow==12.0.0 Share/shrink.py # fewer colors, so the pictures take a third of the room
     iconutil -c icns build/Icon.iconset -o Share/Icon.icns
+    [ "$1" = --release ] && git checkout -q -- Share # a release ships exactly what was committed
 fi
 cp Share/Icon.icns $new/Contents/Resources/
 codesign --force --sign - $saver 2>/dev/null
