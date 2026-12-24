@@ -8,16 +8,16 @@ Free, 1 MB, for macOS 13 or later. [How to install it](#install), [how to use it
 
 ![The eight wallpapers](Share/wallpapers.jpg)
 
-| Wallpaper | Style | What moves | Processor | Power | Memory |
-|---|---|---|---|---|---|
-| Snow Vanilla | Dots | Falling snow | 0.4% | 0.8 mW | 11 MB |
-| Snow Vivid | Painted | Falling snow | 0.2% | 0.4 mW | 19 MB |
-| Amazon Vanilla | Dots | Rain and a river | 0.4% | 0.7 mW | 12 MB |
-| Amazon Vivid | Painted | The river | 0.2% | 0.4 mW | 13 MB |
-| Rice Terraces Vivid | Painted | Water in the fields | 0.2% | 0.3 mW | 17 MB |
-| Jodhpur Vivid | Painted | The lake | 0.2% | 0.4 mW | 11 MB |
-| Desert Vivid | Painted | Blowing sand | 0.2% | 0.4 mW | 16 MB |
-| Rooftops Vanilla | Dots | Rain | 0.4% | 0.8 mW | 11 MB |
+| Wallpaper | What moves | Processor | Power | Memory |
+|---|---|---|---|---|
+| Snow Vanilla | Falling snow | 0.4% | 0.8&nbsp;mW | 11&nbsp;MB |
+| Snow Vivid | Falling snow | 0.2% | 0.4&nbsp;mW | 19&nbsp;MB |
+| Amazon Vanilla | Rain and a river | 0.4% | 0.7&nbsp;mW | 12&nbsp;MB |
+| Amazon Vivid | The river | 0.2% | 0.4&nbsp;mW | 13&nbsp;MB |
+| Rice Terraces Vivid | Water in the fields | 0.2% | 0.3&nbsp;mW | 17&nbsp;MB |
+| Jodhpur Vivid | The lake | 0.2% | 0.4&nbsp;mW | 11&nbsp;MB |
+| Desert Vivid | Blowing sand | 0.2% | 0.4&nbsp;mW | 16&nbsp;MB |
+| Rooftops Vanilla | Rain | 0.4% | 0.8&nbsp;mW | 11&nbsp;MB |
 
 This is what Quietscape 1.3 itself uses on a MacBook Air M4, with the notch board on. Processor means the share of one core. [How it was measured](DETAILS.md#measured)
 
