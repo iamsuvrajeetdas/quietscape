@@ -1,0 +1,32 @@
+# Quietscape project rules
+
+Goal: live macOS wallpapers that cost almost no battery. Every theme has a wallpaper, a screen saver and a top bar scene, all built on one base.
+
+## New wallpaper
+Follow `.claude/skills/new-wallpaper/SKILL.md`. Each wallpaper is one complete piece with its own scene, colors and mood.
+
+## Style
+`STYLE.md` is the family style. `--check` measures the wallpapers. Never loosen a limit in `Base/Check.swift` to make a wallpaper pass.
+
+## Run and test
+- Build, test, install and start: `./install.sh`
+- Test only: `./install.sh --check [folder for pictures]`
+- Disk image for other Macs: `./install.sh --dmg`
+
+## Where things go
+- `Base/`: desktop windows, the menu, the window with all wallpapers, pausing, theme choice, installing and removing itself (`Setup.swift`), the screen saver and the Mac's setting for it, checks. It knows nothing about any one theme, except that `Check.swift` also tests the snow numbers.
+- `Style/`: the two styles in code. Grid, dots, pen, accent, the character, and `Burst` for top bar scenes. `Vivid.swift` holds the pixels, shades and color cycling.
+- `Share/`: the layout of the disk image, the icon and the table with the measured numbers.
+- `Themes/<Name>/`: one folder per theme. `Themes/All.swift` lists them.
+
+## Rules
+- Swift and Apple frameworks only. It builds with the command line tools, without Xcode.
+- Everything is computed. No screenshots, photos, videos or web pages, and nothing copied from someone else's art, characters or logos.
+- Never draw on a tick. Slide layers and swap ready pictures. In First Snow, keep each drift column in its own parent layer, because one flat list costs about 2.5 times the energy.
+- No network access and no AI calls.
+- No cache files. Keep nothing in memory that can be worked out again quickly.
+- Tests must never call `SaverSetting.useQuietscape()` on the real file. Pass a copy.
+- Tests must never write the saved choice, `~/Library/Application Support/Quietscape/theme`. Point a scratch copy of the code at another folder.
+- Never rename a theme's `id`. It is saved as the user's choice.
+- Before you stop or delete an app, check that its bundle id is `io.github.iamsuvrajeetdas.quietscape`.
+- After a change, measure CPU again. Limits: 1% of one core while playing, 0% while paused. CPU percentages are noisy, so compare versions with `ri_energy_nj` and `ri_instructions` from `proc_pid_rusage`.

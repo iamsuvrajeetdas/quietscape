@@ -1,0 +1,87 @@
+#!/bin/sh
+# Builds and tests Quietscape, then installs and starts it. The app brings its own screen saver.
+# Only test, install nothing:              ./install.sh --check [folder for pictures]
+# Only make Quietscape.dmg for other Macs:  ./install.sh --dmg (also draws the icon and the table with the numbers again)
+set -e
+out=${2:+$(mkdir -p "$2" && cd "$2" && pwd)}
+cd "$(dirname "$0")"
+id=io.github.iamsuvrajeetdas.quietscape
+version=1.0
+rm -rf build
+trap 'rm -rf build' EXIT # nothing is left behind
+new=build/Quietscape.app
+saver=$new/Contents/PlugIns/Quietscape.saver
+mkdir -p $new/Contents/MacOS $new/Contents/Resources $saver/Contents/MacOS
+
+plist() { # bundle, identifier, kind, extra keys
+cat > "$1/Contents/Info.plist" <<P
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+<key>CFBundleExecutable</key><string>Quietscape</string>
+<key>CFBundleIdentifier</key><string>$2</string>
+<key>CFBundleName</key><string>Quietscape</string>
+<key>CFBundlePackageType</key><string>$3</string>
+<key>CFBundleShortVersionString</key><string>$version</string>
+<key>CFBundleVersion</key><string>$version</string>
+<key>LSMinimumSystemVersion</key><string>13.0</string>
+$4
+</dict></plist>
+P
+}
+plist $new "$id" APPL '<key>LSUIElement</key><true/><key>CFBundleIconFile</key><string>Icon</string>'
+plist $saver io.github.iamsuvrajeetdas.quietscape.saver BNDL '<key>NSPrincipalClass</key><string>QuietscapeSaver</string>'
+
+shared="Base/Theme.swift Base/SceneView.swift Style/*.swift Themes/*.swift Themes/*/*.swift"
+app="$shared Base/Library.swift Base/SaverSetting.swift Base/Setup.swift Base/main.swift"
+small="-Osize -wmo -swift-version 5 -Xlinker -dead_strip"
+# The tests are a program of their own, so they take no room in the app.
+swiftc -O -swift-version 5 -D CHECK $app Base/Check.swift -o build/check && build/check ${out:+"$out"} &
+jobs=$!
+[ "$1" = --check ] && { wait $jobs; exit; }
+kinds=$(uname -m)
+[ "$1" = --dmg ] && kinds="arm64 x86_64" # Apple chips and older Intel Macs
+for k in $kinds; do
+    swiftc $small -target $k-apple-macos13.0 -module-name Quietscape $app -o build/app-$k &
+    jobs="$jobs $!"
+    swiftc $small -target $k-apple-macos13.0 -module-name QuietscapeSaver -emit-library -Xlinker -bundle $shared Base/Saver.swift -o build/saver-$k &
+    jobs="$jobs $!"
+done
+for j in $jobs; do wait $j; done
+lipo -create build/app-* -output $new/Contents/MacOS/Quietscape
+lipo -create build/saver-* -output $saver/Contents/MacOS/Quietscape
+strip -x $new/Contents/MacOS/Quietscape $saver/Contents/MacOS/Quietscape
+if [ "$1" = --dmg ]; then
+    mkdir -p build/Icon.iconset
+    cp Share/Pictures.swift build/main.swift # Swift only allows loose code in a file with this name
+    swiftc -O -swift-version 5 build/main.swift $shared -o build/pictures && build/pictures build
+    iconutil -c icns build/Icon.iconset -o Share/Icon.icns
+fi
+cp Share/Icon.icns $new/Contents/Resources/
+codesign --force --sign - $saver 2>/dev/null
+codesign --force --sign - $new 2>/dev/null
+codesign --verify --deep --strict $new
+
+if [ "$1" = --dmg ]; then
+    rm -f Quietscape.dmg
+    uvx --quiet dmgbuild==2.0.0 -s Share/dmg.py Quietscape Quietscape.dmg >/dev/null
+    echo "Quietscape.dmg is ready: $(du -h Quietscape.dmg | cut -f1 | tr -d ' ')"
+    exit
+fi
+
+home="$HOME/Applications/Quietscape.app"
+ours() { [ "$(defaults read "$1/Contents/Info" CFBundleIdentifier 2>/dev/null)" = "$id" ]; } # never touch another app with this name
+if [ -e "$home" ] && ! ours "$home"; then echo "Another app is in the way: $home. Nothing was installed."; exit 1; fi
+agent="$HOME/Library/LaunchAgents/$id.plist"
+launchctl bootout "gui/$(id -u)/$id" 2>/dev/null || true
+for a in "$home" /Applications/Quietscape.app; do
+    if ours "$a"; then pkill -f "$a/Contents/MacOS/Quietscape" || true; fi
+done
+sleep 1
+mkdir -p "$HOME/Applications"
+rm -rf "$home" "$agent"
+cp -R $new "$home"
+"$home/Contents/MacOS/Quietscape" --setup # installs the screen saver and the start at login
+launchctl bootstrap "gui/$(id -u)" "$agent"
+echo "Quietscape is running and starts by itself from now on. Its icon in the menu bar switches wallpapers."
+echo "The screen saver follows by itself when you pick a wallpaper."
