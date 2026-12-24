@@ -1,8 +1,8 @@
 import AppKit
 
 /// No character here. You are the one sitting in the tree.
-let amazonRain = Theme(
-    id: "amazon-canopy-rain", name: "Amazon Canopy Rain", icon: "leaf",
+let amazonVanilla = Theme(
+    id: "amazon-canopy-rain", name: "Amazon Vanilla", icon: "leaf",
     mood: "A rainstorm, watched from the tallest tree",
     ground: rgb(24, 48, 34),
     ink: rgb(94, 140, 97),

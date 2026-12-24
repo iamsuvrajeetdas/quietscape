@@ -127,15 +127,14 @@ private func checkSetup() {
 }
 
 private func checkSnow() {
-    var snow = Snow(cols: 202, rows: 131, floor: 8)
+    var snow = Snow(cols: 202, rows: 131, land: (0..<202).map { $0 / 8 })
     let count = snow.flakes.count
     for _ in 0..<50_000 { // about 80 minutes of snow
         _ = snow.step()
         need(snow.flakes.count == count, "flakes were lost")
-        need(snow.flakes.allSatisfy { (0..<snow.cols).contains($0.col) && (0..<snow.rows).contains($0.row) }, "flake left the screen")
-        need(zip(snow.drift, snow.target).allSatisfy { ($1 - 1...$1 + 1).contains($0.count) }, "drift lost its shape")
+        need(snow.flakes.allSatisfy { (0..<snow.cols).contains($0.col) && (snow.land[$0.col]..<snow.rows).contains($0.row) }, "a flake left the sky")
     }
-    for (w, h) in [(1, 1), (40, 20), (700, 400)] { var s = Snow(cols: w, rows: h, floor: 3); for _ in 0..<500 { _ = s.step() } }
+    for (w, h) in [(1, 1), (40, 20), (700, 400)] { var s = Snow(cols: w, rows: h, land: Array(repeating: h / 3, count: w)); for _ in 0..<500 { _ = s.step() } }
 }
 
 /// Measures one frame against STYLE.md, so every wallpaper keeps the family look.

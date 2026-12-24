@@ -6,7 +6,7 @@ set -e
 out=${2:+$(mkdir -p "$2" && cd "$2" && pwd)}
 cd "$(dirname "$0")"
 id=io.github.iamsuvrajeetdas.quietscape
-version=1.0
+version=1.1
 rm -rf build
 trap 'rm -rf build' EXIT # nothing is left behind
 new=build/Quietscape.app

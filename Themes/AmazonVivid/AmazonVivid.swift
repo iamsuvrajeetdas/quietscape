@@ -1,8 +1,8 @@
 import AppKit
 
-/// The vivid sister of Amazon Canopy Rain. No character, as in the first one: you sit in the tree yourself.
-let amazonAfterRain = Theme(
-    id: "amazon-after-rain", name: "Amazon After Rain", icon: "tree",
+/// The vivid sister of Amazon Vanilla. No character, as in the first one: you sit in the tree yourself.
+let amazonVivid = Theme(
+    id: "amazon-after-rain", name: "Amazon Vivid", icon: "tree",
     mood: "The rain has just stopped, and the forest steams",
     ground: rgb(6, 24, 22),
     ink: rgb(130, 200, 170),
@@ -49,7 +49,7 @@ private struct Canopy {
     /// How near a row is: 0 at the horizon, 1 at the bottom.
     private func near(_ y: Double) -> Double { min(1, max(0, (horizon - y) / horizon)) }
 
-    /// Middle and half width of the river, the same bends as in Amazon Canopy Rain.
+    /// Middle and half width of the river, the same bends as in Amazon Vanilla.
     private func river(_ d: Double) -> (Double, Double) {
         (W * (0.48 + 0.15 * sin(0.3 + 6.6 * pow(d, 0.6)) * (0.6 + 0.4 * d)), W * (0.022 + 0.25 * pow(d, 1.05)))
     }
@@ -130,7 +130,7 @@ private struct Canopy {
     }
 
     private mutating func drawTrees() {
-        // The tall ones: how near, how far across, how high above the horizon and how wide. Four are the ones in Amazon Canopy Rain.
+        // The tall ones: how near, how far across, how high above the horizon and how wide. Four are the ones in Amazon Vanilla.
         let cell = H / 130
         var giants = [(0.07, 0.22, 3.5, 4.5), (0.10, 0.36, 5.0, 5.5), (0.12, 0.81, 4.0, 5.0), (0.16, 0.70, 8.0, 7.0), (0.30, 0.15, 14.0, 11.0), (0.42, 0.87, 18.0, 14.0)][...]
         var d = 0.0, n = 0

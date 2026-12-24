@@ -1,6 +1,6 @@
 # Quietscape
 
-Live wallpapers for macOS, kept in one app. Each one is a complete piece: a moving scene, a matching screen saver and a small story in the top bar. They come in two drawing styles, minimal and vivid, described in [STYLE.md](STYLE.md).
+Live wallpapers for macOS, kept in one app. Each one is a complete piece: a moving scene, a matching screen saver and a small story in the top bar. They come in two drawing styles, vanilla and vivid, described in [STYLE.md](STYLE.md).
 
 Quietscape is a drawing program, not a video or a picture. It computes everything you see on your Mac. It needs no internet connection, no account and no AI.
 
@@ -8,12 +8,13 @@ Quietscape is a drawing program, not a video or a picture. It computes everythin
 
 | Wallpaper | Style | The scene | Top bar |
 |---|---|---|---|
-| First Snow | Minimal | Snow falls on a valley of fir trees, and an owl in a scarf looks around | Two stick figures have a snowball fight |
-| Blue Hour | Vivid | Snow falls on a cabin after sundown, and the mailbox flag is up | A snowman sneezes off his nose |
-| Amazon Canopy Rain | Minimal | Slanted rain and a wide river, seen from the tallest tree | A cloud teases a stick figure with an umbrella |
-| Amazon After Rain | Vivid | A river through steaming forest, in teal and leaf green | A sloth reaches for a berry, and a toucan is faster |
-| Rajasthan Noon | Vivid | Sand drifts past a fort and three camels, seen through a palace window | A man pulls a camel that does not want to go |
-| Rice Terraces | Vivid | Flooded fields after sunset | A frog tries to catch a firefly |
+| Snow Vanilla | Vanilla | Snow falls on the valley of Bir, seen from the side of the peak above it, where an owl in a scarf looks around | Two stick figures have a snowball fight |
+| Snow Vivid | Vivid | The same valley in the evening, with lit houses, a monastery and prayer flags | A snowman sneezes off his nose |
+| Amazon Vanilla | Vanilla | Slanted rain and a wide river, seen from the tallest tree | A cloud teases a stick figure with an umbrella |
+| Amazon Vivid | Vivid | A river through steaming forest, in teal and leaf green | A sloth reaches for a berry, and a toucan is faster |
+| Rice Terraces Vivid | Vivid | Flooded fields and thatched huts, straight down from the top of the valley | A frog tries to catch a firefly |
+| Jodhpur Vivid | Vivid | Lamps come on in the blue city, seen from the wall of its fort | A kite lifts a stick figure off a roof |
+| Desert Vivid | Vivid | Wind blows sand off great Arabian dunes at eight in the evening, above a small camp | A man pulls a camel that does not want to go |
 
 ## Install it
 
@@ -88,7 +89,7 @@ macOS does not let an app replace the menu bar. It draws the bar over the wallpa
 
 ## Add a wallpaper
 
-Copy `Themes/AmazonRain/` for a minimal one or `Themes/AmazonAfterRain/` for a vivid one, change it, and add one line to `Themes/All.swift`. [STYLE.md](STYLE.md) explains both styles and has a card to fill in first. `./install.sh --check` tells you which rule a wallpaper breaks.
+Copy `Themes/AmazonVanilla/` for a vanilla one or `Themes/AmazonVivid/` for a vivid one, change it, and add one line to `Themes/All.swift`. [STYLE.md](STYLE.md) explains both styles and has a card to fill in first. `./install.sh --check` tells you which rule a wallpaper breaks.
 
 If you use Claude Code, open this folder in it and ask for a wallpaper. It follows the recipe in `.claude/skills/new-wallpaper/`.
 
@@ -96,9 +97,9 @@ If you use Claude Code, open this folder in it and ask for a wallpaper. It follo
 
 Measured on 24 Dec 2026 on a MacBook Air M4 at 1710 x 1107 points, twice for 24 seconds each:
 
-- The app uses 0.2 to 0.5 mW and 0.1 to 0.5% of one CPU core while a wallpaper plays. While other programs kept the Mac busy, First Snow used up to 1.4 mW.
+- The app uses 0.1 to 0.6 mW and 0.1 to 0.5% of one CPU core while a wallpaper plays.
 - It uses 0% while a window covers the wallpaper or the display is off.
-- It needs 12 to 20 MB of memory after the start, and about 26 MB once the window with all wallpapers has been open.
+- It needs 12 to 25 MB of memory after the start, and more while the window with all wallpapers is open.
 - The disk image is 2 MB. The app writes no cache files.
 
 The top bar scene plays for 6 or 7 seconds out of every 30 and is included. The screen and the system's own drawing are not.

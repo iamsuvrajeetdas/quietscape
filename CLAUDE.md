@@ -15,14 +15,14 @@ Follow `.claude/skills/new-wallpaper/SKILL.md`. Each wallpaper is one complete p
 
 ## Where things go
 - `Base/`: desktop windows, the menu, the window with all wallpapers, pausing, theme choice, installing and removing itself (`Setup.swift`), the screen saver and the Mac's setting for it, checks. It knows nothing about any one theme, except that `Check.swift` also tests the snow numbers.
-- `Style/`: the two styles in code. Grid, dots, pen, accent, the character, and `Burst` for top bar scenes. `Vivid.swift` holds the pixels, shades and color cycling.
+- `Style/`: the two styles in code. Grid, dots, pen, accent, the character, and `Burst` for top bar scenes. `Vivid.swift` holds the pixels, shades and color cycling. `Land.swift` is the camera: it paints a landscape from any viewpoint, for both styles.
 - `Share/`: the layout of the disk image, the icon and the table with the measured numbers.
 - `Themes/<Name>/`: one folder per theme. `Themes/All.swift` lists them.
 
 ## Rules
 - Swift and Apple frameworks only. It builds with the command line tools, without Xcode.
 - Everything is computed. No screenshots, photos, videos or web pages, and nothing copied from someone else's art, characters or logos.
-- Never draw on a tick. Slide layers and swap ready pictures. In First Snow, keep each drift column in its own parent layer, because one flat list costs about 2.5 times the energy.
+- Never draw on a tick. Slide layers and swap ready pictures. In Snow Vanilla the flakes hang in six groups, and a tick moves the groups.
 - No network access and no AI calls.
 - No cache files. Keep nothing in memory that can be worked out again quickly.
 - Tests must never call `SaverSetting.useQuietscape()` on the real file. Pass a copy.
