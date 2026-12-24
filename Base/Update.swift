@@ -5,7 +5,7 @@ import CryptoKit
 /// It trusts only the signature: a package that was not signed with the private key is thrown away, wherever it came from.
 final class Update {
     /// The public half of the key that signs every release. Share/Key.swift makes the pair. Empty: updates are off.
-    static let key = ""
+    static let key = "txkhW+vFBhO/PU8+8mRRZ5eoL5wmYj0MggmB3IvPr7w="
     static let releases = "https://github.com/iamsuvrajeetdas/quietscape/releases"
     static let day: TimeInterval = 24 * 3600
     static let version = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0"
