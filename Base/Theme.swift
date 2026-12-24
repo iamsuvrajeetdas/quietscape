@@ -61,6 +61,15 @@ enum Choice {
         return themes.first { $0.id == id } ?? themes[0]
     }
 
+    /// The notch board is on until someone switches it off.
+    private static let noNotch = folder.appendingPathComponent("no-notch")
+    static var notch: Bool { !FileManager.default.fileExists(atPath: noNotch.path) }
+
+    static func save(notch: Bool) throws {
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        if notch { if !self.notch { try FileManager.default.removeItem(at: noNotch) } } else { try Data().write(to: noNotch) }
+    }
+
     static func save(_ theme: Theme) throws {
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         try theme.id.write(to: folder.appendingPathComponent("theme"), atomically: true, encoding: .utf8)

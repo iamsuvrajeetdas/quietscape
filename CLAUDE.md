@@ -1,6 +1,6 @@
 # Quietscape project rules
 
-Goal: live macOS wallpapers that cost almost no battery. Every theme has a wallpaper, a screen saver and a top bar scene, all built on one base.
+Goal: live macOS wallpapers that cost almost no battery, and a board behind the notch with the last copies and screenshots. One app, one download. Every theme has a wallpaper, a screen saver and a top bar scene, all built on one base.
 
 ## New wallpaper
 Follow `.claude/skills/new-wallpaper/SKILL.md`. Each wallpaper is one complete piece with its own scene, colors and mood.
@@ -11,15 +11,19 @@ Follow `.claude/skills/new-wallpaper/SKILL.md`. Each wallpaper is one complete p
 ## Run and test
 - Build, test, install and start: `./install.sh`
 - Test only: `./install.sh --check [folder for pictures]`
+- Test the real notch windows: `./install.sh --live`
 - Disk image for other Macs: `./install.sh --dmg`
 
 ## Where things go
 - `Base/`: desktop windows, the menu, the window with all wallpapers, pausing, theme choice, installing and removing itself (`Setup.swift`), the screen saver and the Mac's setting for it, checks. It knows nothing about any one theme, except that `Check.swift` also tests the snow numbers.
+- `Notch/`: the board behind the notch. `Notch.swift` holds its windows, `Art.swift` its drawing, `Shelf.swift` what it remembers.
 - `Style/`: the two styles in code. Grid, dots, pen, accent, the character, and `Burst` for top bar scenes. `Vivid.swift` holds the pixels, shades and color cycling. `Land.swift` is the camera: it paints a landscape from any viewpoint, for both styles.
-- `Share/`: the layout of the disk image, the icon and the table with the measured numbers.
+- `Share/`: the layout of the disk image, the icon and the pictures for the README.
 - `Themes/<Name>/`: one folder per theme. `Themes/All.swift` lists them.
 
 ## Rules
+- The README stays short: what it does, how it looks, the download button and simple steps. Everything technical goes to `DETAILS.md`.
+- The notch board needs no permission except the Desktop folder. No key monitors, no event taps, no Accessibility. Never read a copy that is marked as secret. Copies stay in memory.
 - Swift and Apple frameworks only. It builds with the command line tools, without Xcode.
 - Everything is computed. No screenshots, photos, videos or web pages, and nothing copied from someone else's art, characters or logos.
 - Never draw on a tick. Slide layers and swap ready pictures. In Snow Vanilla the flakes hang in six groups, and a tick moves the groups.

@@ -32,6 +32,7 @@ You stand in a high place and look down, as from the tree in the Amazon. This is
 |---|---|---|---|---|
 | Amazon Vanilla and Vivid | The top of a tall tree | Almost level, the river runs away from you | No | 53% |
 | Snow Vanilla and Vivid | 290 m up, on the side of a peak | 15 degrees | 29 degrees to the right | 76% |
+| Rooftops Vanilla | 62 m up, at an attic window | 12 degrees | 9 degrees to the right | 75% |
 | Jodhpur Vivid | 112 m up, on the wall of the fort | 17 degrees | No | 80% |
 | Desert Vivid | 245 m up, on the crest of a dune | 18 degrees | 17 degrees to the right | 84% |
 | Rice Terraces Vivid | 210 m up, at the edge of the valley | 29 degrees | No | Above the picture |
@@ -99,7 +100,7 @@ Old games moved water without redrawing it. Each pixel stores a number instead o
 
 ## The layers
 
-Every scene in both styles is stacked from back to front. Leave out what the scene does not need.
+Every scene in both styles is stacked from back to front. Fill in this table before you draw anything. Leave out what the scene does not need, and say so.
 
 | Layer | What it does | Example |
 |---|---|---|
@@ -118,16 +119,16 @@ Every scene in both styles is stacked from back to front. Leave out what the sce
 
 Fill in this card first. It is the whole design. For a vivid one, write down the shades of each material instead of the ink, and which material cycles instead of what the dots do.
 
-| Question | Snow Vanilla | Amazon Vanilla |
-|---|---|---|
-| Mood, in one line | A quiet evening above a snowy valley | A rainstorm, watched from the tallest tree |
-| Ground | Slate blue 20, 27, 40 | Deep canopy green 24, 48, 34 |
-| Ink | Blue gray 104, 118, 138 | Moss 94, 140, 97 |
-| Where do you stand? | On the side of the peak above Bir, looking down into the valley | In the top of the tallest tree |
-| What do the dots do? | Fall in front of the valley, and disappear into the snow at your feet | Fall as slanted rain and slide along the river |
-| What does the bottom look like? | A snowy slope that rises to the right, with the valley below it | A forest of tall and short trees around a wide river |
-| What is the character doing? | An owl in a scarf looks left, looks right and blinks | No character: you are the one in the tree |
-| What is the joke in the top bar? | Two stick figures have a snowball fight | A cloud stops raining only while the umbrella is open |
+| Question | Snow Vanilla | Amazon Vanilla | Rooftops Vanilla |
+|---|---|---|---|
+| Mood, in one line | A quiet evening above a snowy valley | A rainstorm, watched from the tallest tree | Soft rain on a sleeping town |
+| Ground | Slate blue 20, 27, 40 | Deep canopy green 24, 48, 34 | Night blue 20, 25, 36 |
+| Ink | Blue gray 104, 118, 138 | Moss 94, 140, 97 | Slate 92, 112, 136 |
+| Where do you stand? | On the side of the peak above Bir, looking down into the valley | In the top of the tallest tree | At an attic window, looking down over the roofs |
+| What do the dots do? | Fall in front of the valley, and disappear into the snow at your feet | Fall as slanted rain and slide along the river | Fall as straight rain and splash where they land |
+| What does the bottom look like? | A snowy slope that rises to the right, with the valley below it | A forest of tall and short trees around a wide river | Your own roof tiles and chimney, with the houses behind them |
+| What is the character doing? | An owl in a scarf looks left, looks right and blinks | No character: you are the one in the tree | No character: you are the one awake in the attic |
+| What is the joke in the top bar? | Two stick figures have a snowball fight | A cloud stops raining only while the umbrella is open | A roof leaks into a bucket, until the leak moves over someone's head |
 
 The cards of the vivid wallpapers:
 

@@ -1,0 +1,39 @@
+import AppKit
+import UniformTypeIdentifiers
+
+/// Finds the screenshots that macOS saved. It reads the folder itself, because Spotlight only knows a new file after a while.
+enum Screenshots {
+    /// The Desktop, unless another place was chosen in the screenshot options.
+    static var folder: URL {
+        let own = UserDefaults(suiteName: "com.apple.screencapture")?.string(forKey: "location").map { URL(fileURLWithPath: ($0 as NSString).expandingTildeInPath) }
+        return own ?? FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Desktop")
+    }
+
+    /// Throws when macOS does not let the app into the folder.
+    static func newest(_ n: Int, in folder: URL) throws -> [Shelf.Item] {
+        let files = try FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: [.creationDateKey], options: .skipsHiddenFiles)
+            .filter { isPicture($0) }
+            .map { (file: $0, date: (try? $0.resourceValues(forKeys: [.creationDateKey]))?.creationDate ?? .distantPast) }
+            .sorted { $0.date > $1.date }
+        var found: [Shelf.Item] = []
+        // Look at each file once. A lazy filter looks twice, and crashes when a file disappears in between.
+        for f in files where found.count < n && getxattr(f.file.path, "com.apple.metadata:kMDItemIsScreenCapture", nil, 0, 0, 0) >= 0 { // macOS marks every screenshot it saves
+            found.append(Shelf.Item(content: .file(plain(f.file)), date: f.date))
+        }
+        return found
+    }
+
+    /// One spelling per file, so a screenshot that is copied in Finder is not on the board twice.
+    static func plain(_ f: URL) -> URL { ((f as NSURL).filePathURL ?? f).resolvingSymlinksInPath() }
+
+    /// Some apps copy a picture as a file that they delete soon after.
+    static func isPassing(_ f: URL) -> Bool { f.path.hasPrefix(plain(FileManager.default.temporaryDirectory).path) || f.path.contains("/Caches/") }
+
+    /// When the file was last changed. Nil for a copy, which never changes.
+    static func changed(_ c: Shelf.Content) -> Date? {
+        guard case .file(let f) = c else { return nil }
+        return (try? FileManager.default.attributesOfItem(atPath: f.path))?[.modificationDate] as? Date
+    }
+
+    static func isPicture(_ f: URL) -> Bool { UTType(filenameExtension: f.pathExtension)?.conforms(to: .image) ?? false }
+}

@@ -32,8 +32,10 @@ struct Pixels {
     /// A pixel that cycles: its place among the shades in half steps, and where it is in the cycle.
     struct Moving { let x: Int16, y: Int16, place: UInt8, turn: UInt8 } // small, there are about 50,000
 
-    init(_ size: CGSize) {
-        side = max(1, (size.height / 369).rounded())
+    /// `side` 1 gives one pixel for each unit of `size`, however large the screen is. The dotted scenes need that.
+    init(_ size: CGSize, side: CGFloat? = nil) {
+        self.side = side ?? max(1, (size.height / 369).rounded())
+        let side = self.side
         w = max(1, Int((size.width / side).rounded(.up)))
         h = max(1, Int((size.height / side).rounded(.up)))
         page = surface(w, h) // stays locked while it is painted

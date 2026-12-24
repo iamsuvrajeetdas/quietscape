@@ -41,7 +41,8 @@ final class Library: NSObject, NSWindowDelegate {
             page.addSubview(c)
             return c
         }
-        let hint = NSTextField(labelWithString: "To add your own, see github.com/iamsuvrajeetdas/quietscape")
+        let hint = NSTextField(labelWithString: NSScreen.hasNotch ? "Rest the mouse on the notch to see what you copied and captured last. The menu can switch this off."
+            : "To add your own, see github.com/iamsuvrajeetdas/quietscape")
         hint.font = .systemFont(ofSize: 13)
         hint.textColor = .secondaryLabelColor
         hint.sizeToFit()

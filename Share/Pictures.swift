@@ -1,18 +1,7 @@
 import AppKit
 
-// Makes the app icon, and the picture with the numbers that people see in the README and in the disk image.
+// Makes the app icon, and the pictures for the README and the disk image.
 // Runs as a part of ./install.sh --dmg.
-
-/// The app's own use on a MacBook Air M4 while the wallpaper plays, 2 x 24 seconds each, memory a few seconds after the start.
-let stats: [(id: String, energy: String, memory: String, moves: String)] = [
-    ("first-snow", "0.4 mW", "13 MB", "Falling snow"),
-    ("blue-hour", "0.2 mW", "24 MB", "Falling snow"),
-    ("amazon-canopy-rain", "0.4 mW", "12 MB", "Rain and a river"),
-    ("amazon-after-rain", "0.2 mW", "15 MB", "The river"),
-    ("rice-terraces", "0.2 mW", "20 MB", "Water in the fields"),
-    ("rajasthan-noon", "0.2 mW", "14 MB", "The lake"),
-    ("desert-dunes", "0.2 mW", "25 MB", "Blowing sand"),
-]
 
 func draw(_ w: CGFloat, _ h: CGFloat, _ scale: CGFloat, _ body: (CGContext) -> Void) -> CGImage {
     let c = CGContext(data: nil, width: Int(w * scale), height: Int(h * scale), bitsPerComponent: 8, bytesPerRow: 0,
@@ -34,7 +23,7 @@ func scene(_ t: Theme, _ size: CGSize, _ scale: CGFloat) -> CGImage {
 /// The monastery in the snow, cut from Snow Vivid.
 func makeIcon(_ folder: String) {
     let whole = scene(snowVivid, CGSize(width: 1710, height: 1107), 1), cut = whole.cropping(to: CGRect(x: 558, y: 744, width: 288, height: 288))!
-    for size in [16, 32, 128, 256, 512] { for scale in [1, 2] {
+    for size in [16, 32, 128, 256, 512] { for scale in [1, 2] where size * scale < 1024 { // 512 is as large as Finder normally shows it
         let side = CGFloat(size * scale), edge = side * 0.098
         save(draw(side, side, 1) { c in
             let box = CGRect(x: 0, y: 0, width: side, height: side).insetBy(dx: edge, dy: edge)
@@ -46,54 +35,63 @@ func makeIcon(_ folder: String) {
     } }
 }
 
-/// A black box that lists every wallpaper, on a white page. `top` leaves room for the icons in the disk image,
-/// whose names Finder writes in black.
-func makeStats(_ path: String, top: CGFloat, _ scale: CGFloat) {
-    let columns: [(String, CGFloat)] = [("", 132), ("Wallpaper", 176), ("Style", 88), ("Energy", 88), ("Memory", 88), ("What moves", 156)]
-    let edge: CGFloat = 16, row: CGFloat = 76, head: CGFloat = 40, wide = columns.reduce(0) { $0 + $1.1 }
-    let high = head + row * CGFloat(themes.count) + 8, size = CGSize(width: wide + 2 * edge, height: top + high + 44)
-    func text(_ s: String, _ x: CGFloat, _ y: CGFloat, _ color: NSColor, _ weight: NSFont.Weight = .regular, _ points: CGFloat = 13) {
-        NSAttributedString(string: s, attributes: [.font: NSFont.systemFont(ofSize: points, weight: weight), .foregroundColor: color]).draw(at: CGPoint(x: x, y: y - points * 0.62))
-    }
-    // The dots of a vanilla one would vanish in a small picture, so that one shows a smaller screen.
-    let small = themes.map { scene($0, $0.vivid ? CGSize(width: 1710, height: 1107) : CGSize(width: 340, height: 220), $0.vivid ? 1 : 2) }
-    save(draw(size.width, size.height, scale) { c in
-        c.setFillColor(.white)
+func text(_ s: String, _ x: CGFloat, _ y: CGFloat, _ color: NSColor, _ weight: NSFont.Weight = .regular, _ points: CGFloat = 13) {
+    NSAttributedString(string: s, attributes: [.font: NSFont.systemFont(ofSize: points, weight: weight), .foregroundColor: color]).draw(at: CGPoint(x: x, y: y - points * 0.62))
+}
+
+/// Every wallpaper with its name, two in a row. The dots of a vanilla one would vanish in a small picture, so that one shows a part of the screen.
+func makeOverview(_ path: String) {
+    let w: CGFloat = 400, h: CGFloat = 250, gap: CGFloat = 20, name: CGFloat = 34, rows = CGFloat((themes.count + 1) / 2)
+    let parts = ["first-snow": CGPoint(x: 900, y: 40), "amazon-canopy-rain": CGPoint(x: 455, y: 120), "rain-rooftops": CGPoint(x: 330, y: 230)] // the lower left corner of that part
+    let size = CGSize(width: 2 * w + 3 * gap, height: rows * (h + name + gap) + gap)
+    let scenes = themes.map { scene($0, CGSize(width: 1710, height: 1107), $0.vivid ? 1 : 2) } // first, because drawing one takes over where text goes
+    save(draw(size.width, size.height, 2) { c in
+        c.addPath(CGPath(roundedRect: CGRect(origin: .zero, size: size), cornerWidth: 14, cornerHeight: 14, transform: nil))
+        c.clip()
+        c.setFillColor(CGColor(gray: 0.06, alpha: 1))
         c.fill(CGRect(origin: .zero, size: size))
-        let box = CGRect(x: edge, y: size.height - top - high, width: wide, height: high)
-        c.setFillColor(.black)
-        c.fill(box)
         c.interpolationQuality = .high
-        var x = edge
-        for (i, column) in columns.enumerated() {
-            text(column.0, x + 12, box.maxY - head / 2, NSColor(white: 0.62, alpha: 1))
-            for (j, t) in themes.enumerated() {
-                let s = stats.first { $0.id == t.id }!, middle = box.maxY - head - row * (CGFloat(j) + 0.5)
-                if i == 0 {
-                    c.draw(small[j], in: CGRect(x: x + 16, y: middle - 32, width: 100, height: 64))
-                    if j > 0 { c.move(to: CGPoint(x: edge + 16, y: middle + row / 2)); c.addLine(to: CGPoint(x: box.maxX - 16, y: middle + row / 2)) }
-                } else { text([t.name, t.vivid ? "Vivid" : "Vanilla", s.energy, s.memory, s.moves][i - 1], x + 12, middle, .white, i == 1 ? .semibold : .regular) }
-            }
-            x += column.1
-        }
-        c.setStrokeColor(CGColor(gray: 0.22, alpha: 1))
-        c.strokePath()
-        text("What the app itself uses on a MacBook Air M4 while the wallpaper plays. It stands still while a window covers it.", edge, box.minY - 22, .black, .regular, 11)
-        if top > 60 {
-            text("Drag Quietscape to Applications, then open it there.", edge, size.height - 24, .black, .semibold)
-            let y = size.height - 104, middle = size.width / 2 // an arrow from the app to the folder
-            c.setStrokeColor(.black)
-            c.setLineWidth(2)
-            c.addLines(between: [CGPoint(x: middle - 34, y: y), CGPoint(x: middle + 34, y: y)])
-            c.move(to: CGPoint(x: middle + 24, y: y + 9)); c.addLine(to: CGPoint(x: middle + 34, y: y)); c.addLine(to: CGPoint(x: middle + 24, y: y - 9))
-            c.strokePath()
+        for (i, t) in themes.enumerated() {
+            let box = CGRect(x: gap + CGFloat(i % 2) * (w + gap), y: size.height - CGFloat(i / 2 + 1) * (h + name + gap) + name, width: w, height: h)
+            let part = parts[t.id].map { CGRect(x: $0.x * 2, y: (1107 - $0.y - 500) * 2, width: 1600, height: 1000) } ?? CGRect(x: 0, y: 19, width: 1710, height: 1069)
+            c.draw(scenes[i].cropping(to: part)!, in: box)
+            text(t.name, box.minX, box.minY - name / 2, .white, .medium, 14)
         }
     }, path)
-    print(path, Int(size.width), Int(size.height))
+}
+
+/// What you see when the disk image opens.
+func makeBack(_ path: String, _ scale: CGFloat) {
+    save(draw(620, 360, scale) { c in
+        c.setFillColor(.white)
+        c.fill(CGRect(x: 0, y: 0, width: 620, height: 360))
+        func line(_ s: String, _ y: CGFloat, _ weight: NSFont.Weight, _ points: CGFloat, _ gray: CGFloat = 0) {
+            let wide = NSAttributedString(string: s, attributes: [.font: NSFont.systemFont(ofSize: points, weight: weight)]).size().width
+            text(s, (620 - wide) / 2, y, NSColor(white: gray, alpha: 1), weight, points)
+        }
+        line("Drag Quietscape to Applications", 324, .semibold, 17)
+        c.setLineWidth(2)
+        c.addLines(between: [CGPoint(x: 276, y: 220), CGPoint(x: 344, y: 220)])
+        c.move(to: CGPoint(x: 334, y: 229)); c.addLine(to: CGPoint(x: 344, y: 220)); c.addLine(to: CGPoint(x: 334, y: 211))
+        c.strokePath()
+        line("Then open it there. If macOS blocks it, open System Settings,", 104, .regular, 13)
+        line("Privacy & Security, scroll down and click Open Anyway. You do this once.", 84, .regular, 13)
+        line("On a Mac with a notch: rest the mouse on it to see what you copied and captured last.", 44, .regular, 12, 0.35)
+    }, path)
 }
 
 let place = CommandLine.arguments[1]
 makeIcon("\(place)/Icon.iconset")
-makeStats("Share/stats.png", top: 16, 2)
-makeStats("\(place)/back.png", top: 184, 1)
-makeStats("\(place)/back@2x.png", top: 184, 2)
+makeOverview("\(place)/wallpapers.png")
+makeBack("\(place)/back.png", 1)
+makeBack("\(place)/back@2x.png", 2)
+// The board with made-up copies.
+let words = ["Can we move the call to 4 pm? I have the numbers ready by then.", "https://github.com/iamsuvrajeetdas/quietscape", "Milk, eggs, coffee", "The train leaves at 9:40 from platform 3", "Thank you, see you on Friday"]
+let shots = [riceTerraces, desert, jodhpur, amazonVivid, snowVivid].map { scene($0, CGSize(width: 1710, height: 1069), 1) }
+save(Pen.picture(Board.size, scale: 2) { pen in
+    func at(_ r: CGRect, _ paint: () -> Void) { pen.g.saveGState(); pen.g.translateBy(x: r.minX, y: r.minY); pen.g.clip(to: CGRect(origin: .zero, size: r.size)); paint(); pen.g.restoreGState() }
+    pen.board(pictures: .init(first: 0, count: 5, note: ""), texts: .init(first: 0, count: 5, note: ""))
+    at(Board.cub) { pen.cub(tail: 0) }
+    for i in 0..<5 { at(Board.pictures[i]) { pen.picture(shots[i], aimed: false, copied: false) } }
+    for i in 0..<5 { at(Board.texts[i]) { pen.line(words[i], aimed: i == 1, copied: false) } }
+}!, "Share/notch.png")

@@ -30,7 +30,7 @@ final class DottedBilling: Moving {
         cols = max(1, stage.cols); rows = max(1, stage.rows) // a screen saver can start before it has a size
         small = stage.dots.small; big = stage.dots.big
         size = Array(repeating: 0, count: cols * rows); fade = Array(repeating: 1, count: cols * rows); near = Array(repeating: false, count: cols * rows)
-        var l = Land(CGSize(width: cols, height: rows), Billing.view)
+        var l = Land(CGSize(width: cols, height: rows), Billing.view, side: 1)
         let k = Double(rows) / 130
         func dim(_ d: Double) -> Double { 1.0 - 0.62 * smooth(250, 1900, d) }
         l.ground(near: 3, far: 5600, height: { (Billing.height($0, $1), 0) }) { _, s in

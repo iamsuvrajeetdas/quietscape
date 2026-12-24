@@ -9,6 +9,7 @@ extension NSScreen {
         let right = auxiliaryTopLeftArea.map { $0.maxX - frame.minX - 8 } ?? (frame.width + width) / 2
         return CGRect(x: (right - width).rounded(), y: frame.height - height, width: width, height: height)
     }
+    static var hasNotch: Bool { screens.contains { $0.safeAreaInsets.top > 0 } }
     var dock: CGFloat { max(0, visibleFrame.minY - frame.minY) }
 }
 
@@ -18,6 +19,7 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var layout: [[CGRect]] = []
     private var status: NSStatusItem!
     private lazy var library = Library { [weak self] in self?.use($0) }
+    private var notch: Notch?
     private var userPaused = false, screenOff = false, sessionInactive = false
 
     func applicationDidFinishLaunching(_ n: Notification) {
@@ -37,6 +39,8 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
             try? Choice.save(theme)
             openLibrary()
         }
+        try? FileManager.default.removeItem(at: Notch.outbox) // left behind if the app was stopped the hard way
+        startNotch()
         // After an update, screen saver helpers that are waiting unseen still hold the old version. This asks them to quit.
         DistributedNotificationCenter.default().postNotificationName(.init("io.github.iamsuvrajeetdas.quietscape.started"), object: nil, deliverImmediately: true)
 
@@ -50,6 +54,20 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
         ws.addObserver(self, selector: #selector(sessionLeft), name: NSWorkspace.sessionDidResignActiveNotification, object: nil)
         ws.addObserver(self, selector: #selector(sessionBack), name: NSWorkspace.sessionDidBecomeActiveNotification, object: nil)
     }
+
+    private func startNotch(fresh: Bool = false) {
+        guard Choice.notch else { return }
+        notch = Notch()
+        notch?.hide = { [weak self] in self?.toggleNotch() }
+        notch?.start(fresh: fresh)
+    }
+
+    @objc private func toggleNotch() {
+        do { try Choice.save(notch: notch == nil) } catch { NSAlert(error: error).runModal(); return }
+        if let n = notch { n.stop(); notch = nil } else { startNotch(fresh: true) }
+    }
+
+    func applicationWillTerminate(_ n: Notification) { notch?.stop() }
 
     private func show(_ t: Theme, fade: Bool = false) {
         theme = t
@@ -136,6 +154,11 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
         if !SaverSetting.isQuietscape() {
             menu.addItem(withTitle: "Choose Quietscape as Screen Saver…", action: #selector(openSaverSettings), keyEquivalent: "").target = self
         }
+        if NSScreen.hasNotch {
+            let item = menu.addItem(withTitle: "Notch Board", action: #selector(toggleNotch), keyEquivalent: "")
+            item.target = self
+            item.state = notch == nil ? .off : .on
+        }
         menu.addItem(withTitle: userPaused ? "Resume" : "Pause", action: #selector(togglePause), keyEquivalent: "").target = self
         menu.addItem(withTitle: "Remove Quietscape…", action: #selector(remove), keyEquivalent: "").target = self
         menu.addItem(withTitle: "Quit Quietscape", action: #selector(NSApplication.terminate), keyEquivalent: "q")
@@ -191,7 +214,12 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
 }
 
 #if CHECK // a separate test program, so the tests take no room in the app
-checkThemes(savingTo: CommandLine.arguments.dropFirst().first.map { URL(fileURLWithPath: $0) })
+let wanted = CommandLine.arguments.dropFirst().first
+if wanted == "--live" { runLive() }
+if wanted == "--cover" { runCover() }
+let pictures = wanted.map { URL(fileURLWithPath: $0) }
+checkNotch(savingTo: pictures)
+checkThemes(savingTo: pictures)
 #else
 switch CommandLine.arguments.dropFirst().first { // for install.sh and uninstall.sh
 case "--setup":

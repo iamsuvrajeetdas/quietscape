@@ -1,0 +1,367 @@
+import AppKit
+
+/// A piece of a window: it paints, and it reports the mouse.
+final class Surface: NSView, NSDraggingSource {
+    var paint: (Pen) -> Void = { _ in }
+    var crossed: () -> Void = {}
+    var clicked: (CGPoint) -> Void = { _ in }
+    var scrolled: (NSEvent, CGPoint) -> Void = { _, _ in }
+    /// What a drag out of here takes along.
+    var carried: () -> NSPasteboardWriting? = { nil }
+    var dragging: (Bool) -> Void = { _ in }
+    /// What VoiceOver says. Empty for a piece without a job of its own.
+    var spoken: () -> String = { "" }
+    var aimed = false
+    private var down: NSEvent?
+
+    override var isFlipped: Bool { true }
+    // macOS would draw this with the graphics chip, and that costs 48 MB. A small picture made here costs almost nothing.
+    override var wantsUpdateLayer: Bool { true }
+    override func updateLayer() { layer?.contents = Pen.picture(bounds.size, scale: window?.backingScaleFactor ?? 2, paint) }
+
+    override func updateTrackingAreas() {
+        super.updateTrackingAreas()
+        trackingAreas.forEach(removeTrackingArea)
+        addTrackingArea(NSTrackingArea(rect: bounds, options: [.mouseEnteredAndExited, .activeAlways], owner: self))
+    }
+    override func mouseEntered(with e: NSEvent) { aimed = true; crossed() }
+    override func mouseExited(with e: NSEvent) { aimed = false; crossed() }
+    override func acceptsFirstMouse(for e: NSEvent?) -> Bool { true }
+    override func scrollWheel(with e: NSEvent) { superview is Surface ? super.scrollWheel(with: e) : scrolled(e, convert(e.locationInWindow, from: nil)) }
+
+    override func mouseDown(with e: NSEvent) { down = e }
+    override func mouseUp(with e: NSEvent) {
+        let p = convert(e.locationInWindow, from: nil)
+        if down != nil, bounds.contains(p) { clicked(p) }
+        down = nil
+    }
+    override func mouseDragged(with e: NSEvent) {
+        guard let d = down, hypot(e.locationInWindow.x - d.locationInWindow.x, e.locationInWindow.y - d.locationInWindow.y) > 4, let thing = carried() else { return }
+        down = nil
+        let item = NSDraggingItem(pasteboardWriter: thing)
+        if let i = Pen.picture(bounds.size, scale: 2, paint) { item.setDraggingFrame(bounds, contents: NSImage(cgImage: i, size: bounds.size)) }
+        dragging(true)
+        beginDraggingSession(with: [item], event: d, source: self)
+    }
+    /// Only a copy, so nobody can move the screenshot itself away.
+    func draggingSession(_ s: NSDraggingSession, sourceOperationMaskFor c: NSDraggingContext) -> NSDragOperation { .copy }
+    func draggingSession(_ s: NSDraggingSession, endedAt p: NSPoint, operation: NSDragOperation) { dragging(false) }
+
+    override func isAccessibilityElement() -> Bool { !spoken().isEmpty }
+    override func accessibilityRole() -> NSAccessibility.Role? { .button }
+    override func accessibilityLabel() -> String? { spoken() }
+    override func accessibilityPerformPress() -> Bool { clicked(.zero); return true }
+}
+
+/// A window that never takes the keyboard. A click on a copy and then Command V must reach the app in front.
+final class Panel: NSPanel {
+    let surface = Surface()
+
+    init() {
+        super.init(contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
+        level = .statusBar
+        collectionBehavior = [.canJoinAllSpaces, .stationary, .ignoresCycle, .fullScreenNone] // the last one keeps it out of full screen apps
+        backgroundColor = .clear
+        isOpaque = false
+        hasShadow = false
+        hidesOnDeactivate = false
+        isReleasedWhenClosed = false
+        animationBehavior = .none
+        ignoresMouseEvents = false // said out loud, or macOS lets clicks through where a window is clear
+        contentView = surface
+    }
+    override var canBecomeKey: Bool { false }
+}
+
+/// The board behind the notch: what was copied or captured last. `hide` is what its right click menu does.
+final class Notch: NSObject {
+    var hide: () -> Void = {}
+    /// `sensor` lies exactly on the notch and feels the mouse. `board` hangs below the menu bar. So nothing can ever catch a click that is meant for the menu bar.
+    let sensor = Panel(), board = Panel()
+    let pictures = Board.pictures.map { Surface(frame: $0) }, texts = Board.texts.map { Surface(frame: $0) }, cub = Surface(frame: Board.cub)
+    // The live test uses its own mouse, clipboard and folder.
+    var mouse = { NSEvent.mouseLocation }, pasteboard = NSPasteboard.general, folder = { Screenshots.folder }
+
+    private(set) var place: Place?, isOpen = false, shelf = Shelf(), shots: [Shelf.Item] = [], blocked = false
+    private var small: [String: (image: CGImage, changed: Date?)] = [:], watch: Timer?, settle: Timer?, clock: Timer?, tail = 0
+    private var firstPicture = 0, firstText = 0, rolled: CGFloat = 0
+    private var copied: (key: String, until: Date)?
+    /// The last change of the clipboard that it has seen, and the last change of the folder.
+    private var seen = -1, read: Date?
+    /// The mouse has been on the open board. VoiceOver can open it while the mouse is somewhere else.
+    private var held = false
+    private var isDragging = false, isSearching = false
+    /// The folder has a queue of its own, because reading it waits as long as macOS asks for permission.
+    private let folderWork = DispatchQueue(label: "\(Setup.id).folder", qos: .userInitiated, autoreleaseFrequency: .workItem),
+                work = DispatchQueue(label: "\(Setup.id).pictures", qos: .userInitiated, autoreleaseFrequency: .workItem)
+    /// Only for a copied picture that is dragged out, because most apps want a file.
+    static let outbox = FileManager.default.temporaryDirectory.appendingPathComponent(Setup.id)
+
+    /// `fresh` leaves out what was copied before, while the board was switched off.
+    func start(fresh: Bool = false) {
+        if fresh { seen = pasteboard.changeCount }
+        let menu = NSMenu()
+        menu.addItem(withTitle: "Hide Notch Board", action: #selector(hideBoard), keyEquivalent: "").target = self
+        for p in [sensor, board] {
+            p.surface.menu = menu // right click
+            p.surface.crossed = { [weak self] in self?.mouseCrossed() }
+        }
+        sensor.surface.paint = { [weak self] pen in if let self, self.isOpen { pen.box(0, 0, self.sensor.frame.width, self.sensor.frame.height, Pen.black) } }
+        sensor.surface.clicked = { [weak self] _ in
+            guard let self else { return }
+            if self.isOpen, !self.held { self.close() } else { self.open() } // VoiceOver opened it, so VoiceOver can close it
+        }
+        sensor.surface.spoken = { "Your copies and screenshots" }
+        board.surface.paint = { [weak self] pen in self?.paintBoard(pen) }
+        board.surface.scrolled = { [weak self] e, p in self?.scroll(e, inPictures: p.y < Board.line) }
+        board.surface.clicked = { [weak self] p in
+            if self?.blocked == true, p.y < Board.line { NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_FilesAndFolders")!) }
+        }
+        cub.paint = { [weak self] pen in pen.cub(tail: self?.tail ?? 0) }
+        board.surface.addSubview(cub)
+        for (i, s) in pictures.enumerated() {
+            prepare(s) { [weak self] in self.flatMap { $0.row.dropFirst($0.firstPicture + i).first } }
+        }
+        for (i, s) in texts.enumerated() {
+            prepare(s) { [weak self] in self.flatMap { $0.shelf.texts.dropFirst($0.firstText + i).first } }
+        }
+
+        NotificationCenter.default.addObserver(self, selector: #selector(findNotch), name: NSApplication.didChangeScreenParametersNotification, object: nil)
+        findNotch()
+        poll()
+        watch = .scheduledTimer(withTimeInterval: 0.5, repeats: true) { [weak self] _ in self?.poll() }
+        watch?.tolerance = 0.1 // lets macOS do it together with other work
+    }
+
+    /// Forgets everything it collected.
+    func stop() {
+        NotificationCenter.default.removeObserver(self)
+        for t in [watch, settle, clock] { t?.invalidate() }
+        for p in [sensor, board] { p.close() }
+        try? FileManager.default.removeItem(at: Self.outbox)
+    }
+
+    @objc private func hideBoard() { hide() }
+
+    /// Everything one picture or one text on the board does.
+    private func prepare(_ s: Surface, _ item: @escaping () -> Shelf.Item?) {
+        board.surface.addSubview(s)
+        s.crossed = { [weak s] in s?.needsDisplay = true }
+        s.paint = { [weak self, weak s] pen in
+            guard let self, let s, let i = item() else { return }
+            let done = self.copied?.key == i.key
+            if case .text(let t) = i.content { pen.line(Shelf.line(t), aimed: s.aimed, copied: done) } else { pen.picture(self.small[i.key]?.image, aimed: s.aimed, copied: done) }
+        }
+        s.clicked = { [weak self] _ in if let i = item() { self?.copy(i) } }
+        s.carried = { [weak self] in item().flatMap { self?.carry($0) } }
+        s.dragging = { [weak self] on in
+            self?.isDragging = on
+            if !on { self?.mouseCrossed() }
+        }
+        s.spoken = {
+            guard let i = item() else { return "" }
+            switch i.content {
+            case .text(let t): return "Copy text: " + Shelf.line(t)
+            case .image: return "Copy picture from " + DateFormatter.localizedString(from: i.date, dateStyle: .short, timeStyle: .short)
+            case .file(let f): return "Copy " + f.lastPathComponent
+            }
+        }
+    }
+
+    // MARK: Collecting
+
+    private var row: [Shelf.Item] { shelf.pictures(and: shots) }
+
+    /// Looks for a new copy. macOS has no message for that, only a number that goes up.
+    func poll() {
+        guard place != nil, pasteboard.changeCount != seen else { return } // without a notch it collects nothing
+        seen = pasteboard.changeCount
+        let types = (pasteboard.types ?? []).map(\.rawValue), now = Date()
+        if Shelf.isSecret(types) { return } // never even read
+        var text = pasteboard.string(forType: .string) ?? pasteboard.string(forType: .URL)
+        if text == nil, !types.contains("public.png"), !types.contains("public.tiff") { text = pasteboard.data(forType: .html).flatMap(Shelf.words) }
+        let kind = Shelf.kind(of: types, text: text)
+        let files = kind == .files ? pasteboard.readObjects(forClasses: [NSURL.self], options: [.urlReadingFileURLsOnly: true]) as? [URL] ?? [] : []
+        let data = kind == .image ? pasteboard.data(forType: .png) ?? pasteboard.data(forType: .tiff) ?? pasteboard.data(forType: .rtfd).flatMap(Picture.attached) : nil
+        guard pasteboard.changeCount == seen else { return } // something newer came in between, maybe a password. The next look takes it.
+        if kind == .text { add(.text(text ?? ""), at: now) }
+        if let data { keep(.image(data), at: now) }
+        for (i, f) in files.prefix(Shelf.pictures).map(Screenshots.plain).enumerated() where Screenshots.isPicture(f) {
+            let date = now.addingTimeInterval(-Double(i) / 1000) // keeps their order
+            if Screenshots.isPassing(f) { keep(.file(f), at: date) } else { add(.file(f), at: date) }
+        }
+    }
+
+    /// Keeps the picture itself, as a PNG.
+    private func keep(_ c: Shelf.Content, at date: Date) {
+        work.async { [weak self] in
+            guard let png = Picture.png(c) else { return }
+            DispatchQueue.main.async { self?.add(.image(png), at: date) }
+        }
+    }
+
+    private func add(_ c: Shelf.Content, at date: Date) {
+        shelf.add(c, at: date)
+        if isOpen { findPictures(); redraw() }
+    }
+
+    /// Reads the folder and makes the small pictures that are missing. Away from the main thread, because macOS may stop to ask first.
+    private func findPictures() {
+        if isSearching { return }
+        isSearching = true
+        read = folderChange
+        let shelf = shelf, folder = folder(), known = small
+        folderWork.async { [weak self] in
+            // A deleted file cannot be copied again.
+            let gone = shelf.items.map(\.content).filter { if case .file(let f) = $0 { !FileManager.default.fileExists(atPath: f.path) } else { false } }
+            var shelf = shelf
+            gone.forEach { shelf.forget($0) }
+            let found = Result { try Screenshots.newest(Shelf.pictures, in: folder) }, shots = (try? found.get()) ?? []
+            var small: [String: (image: CGImage, changed: Date?)] = [:]
+            for i in shelf.pictures(and: shots) {
+                let changed = Screenshots.changed(i.content) // someone may have drawn on it
+                if let k = known[i.key], k.changed == changed { small[i.key] = k } else if let s = autoreleasepool(invoking: { Picture.small(i.content) }) { small[i.key] = (s, changed) }
+            }
+            DispatchQueue.main.async {
+                guard let self else { return }
+                self.isSearching = false
+                gone.forEach { self.shelf.forget($0) }
+                let blocked = (try? found.get()) == nil
+                if gone.isEmpty, shots == self.shots, blocked == self.blocked, small.mapValues(\.changed) == self.small.mapValues(\.changed) { return }
+                (self.shots, self.blocked, self.small) = (shots, blocked, small)
+                self.redraw()
+            }
+        }
+    }
+
+    private var folderChange: Date? { (try? FileManager.default.attributesOfItem(atPath: folder().path))?[.modificationDate] as? Date }
+
+    /// Reading a full Desktop every second would cost ten times as much. macOS marks a new screenshot a moment after saving it, so it looks again for 5 seconds.
+    private var isStale: Bool {
+        let change = folderChange
+        return blocked || change != read || Date() < (change ?? .distantPast) + 5 || row.contains { small[$0.key] == nil }
+    }
+
+    // MARK: Handing out
+
+    private func copy(_ i: Shelf.Item) {
+        poll() // or a copy made a moment ago would be lost
+        if case .text(let t) = i.content { return put(i) { $0.setString(t, forType: .string) } }
+        let before = pasteboard.changeCount
+        work.async { [weak self] in
+            guard let png = Picture.png(i.content) else { return }
+            DispatchQueue.main.async {
+                if let self, self.pasteboard.changeCount == before { self.put(i) { $0.setData(png, forType: .png) } } // else something newer was copied
+            }
+        }
+    }
+
+    private func put(_ i: Shelf.Item, _ write: (NSPasteboard) -> Bool) {
+        pasteboard.clearContents()
+        guard write(pasteboard) else { return }
+        seen = pasteboard.changeCount // it is on the board already
+        copied = (i.key, Date() + 1.2)
+        redraw()
+    }
+
+    private func carry(_ i: Shelf.Item) -> NSPasteboardWriting? {
+        switch i.content {
+        case .text(let t): return t as NSString
+        case .file(let f): return f as NSURL
+        case .image(let png):
+            let f = Self.outbox.appendingPathComponent("Copied picture \(Int(i.date.timeIntervalSinceReferenceDate * 1000)).png") // each its own, some apps only remember the name
+            try? FileManager.default.createDirectory(at: Self.outbox, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700])
+            return (try? png.write(to: f)) == nil ? nil : f as NSURL
+        }
+    }
+
+    // MARK: Opening and closing
+
+    /// Without a notch on any screen, for example with the lid closed, there is nothing to show.
+    @objc private func findNotch() {
+        place = NSScreen.screens.lazy.compactMap { s in
+            Place(screen: s.frame, bar: max(s.safeAreaInsets.top.rounded(.up), s.frame.maxY - s.visibleFrame.maxY), left: s.auxiliaryTopLeftArea, right: s.auxiliaryTopRightArea)
+        }.first
+        close()
+        guard let place else { return sensor.orderOut(nil) }
+        // Whole points inside the notch, so it never lies on the menu bar.
+        let n = place.notch, x = n.minX.rounded(.up)
+        sensor.setFrame(CGRect(x: x, y: n.minY, width: n.maxX.rounded(.down) - x, height: n.height), display: true)
+        sensor.orderFrontRegardless()
+        board.setFrame(place.board(Board.size), display: false)
+    }
+
+    /// Is the mouse on the notch, or on the board if it shows?
+    private var mouseInside: Bool {
+        var notch = sensor.frame
+        notch.size.height += 10 // a mouse pushed against the top of the screen is on the edge, not inside
+        let m = mouse()
+        return place != nil && (notch.contains(m) || (isOpen && board.frame.contains(m)))
+    }
+
+    /// Waits a moment, so nothing opens when the mouse only crosses the notch, and nothing closes between the notch and the board.
+    private func mouseCrossed() {
+        settle?.invalidate()
+        settle = .scheduledTimer(withTimeInterval: 0.12, repeats: false) { [weak self] _ in
+            guard let self else { return }
+            if self.mouseInside { self.open(); self.held = true } else if self.held { self.close() }
+        }
+    }
+
+    private func open() {
+        if isOpen || place == nil { return }
+        isOpen = true
+        held = mouseInside
+        poll()
+        findPictures()
+        redraw()
+        board.orderFrontRegardless()
+        clock = .scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in self?.tick() }
+    }
+
+    private func close() {
+        if !isOpen || isDragging { return }
+        (isOpen, held, firstPicture, firstText, copied) = (false, false, 0, 0, nil)
+        for s in pictures + texts { s.aimed = false }
+        clock?.invalidate()
+        board.orderOut(nil)
+        sensor.surface.needsDisplay = true
+    }
+
+    /// Once a second while the board is open.
+    private func tick() {
+        // In case macOS never said that the mouse left.
+        if mouseInside { held = true } else if held { return close() }
+        if !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion, !ProcessInfo.processInfo.isLowPowerModeEnabled { tail += 1; cub.needsDisplay = true }
+        if isStale { findPictures() }
+        if let c = copied, Date() > c.until { copied = nil; redraw() }
+    }
+
+    /// Two fingers or the wheel move one part by one picture or one text at a time.
+    private func scroll(_ e: NSEvent, inPictures: Bool) {
+        if e.phase == .began { rolled = 0 }
+        let step: CGFloat = e.hasPreciseScrollingDeltas ? (inPictures ? 60 : 27) : 1
+        rolled -= inPictures && abs(e.scrollingDeltaX) > abs(e.scrollingDeltaY) ? e.scrollingDeltaX : e.scrollingDeltaY
+        let n = Int(rolled / step)
+        if n == 0 { return }
+        rolled -= CGFloat(n) * step
+        if inPictures { firstPicture += n } else { firstText += n }
+        redraw()
+    }
+
+    // MARK: Painting
+
+    private func redraw() {
+        firstPicture = max(0, min(firstPicture, row.count - pictures.count))
+        firstText = max(0, min(firstText, shelf.texts.count - texts.count))
+        for (i, s) in pictures.enumerated() { s.isHidden = i >= row.count }
+        for (i, s) in texts.enumerated() { s.isHidden = i >= shelf.texts.count }
+        sensor.surface.needsDisplay = true
+        for s in [board.surface] + pictures + texts { s.needsDisplay = true }
+    }
+
+    private func paintBoard(_ pen: Pen) {
+        pen.board(pictures: .init(first: firstPicture, count: row.count, note: blocked ? "Click here to let Quietscape see your screenshots." : "Take a screenshot or copy a picture, and it waits here.", blocked: blocked),
+                  texts: .init(first: firstText, count: shelf.texts.count, note: "Copy a text, and it waits here."))
+    }
+}

@@ -19,11 +19,11 @@ enum Setup {
             if fm.fileExists(atPath: saver.path) { try fm.removeItem(at: saver) }
             try fm.copyItem(at: bundled, to: saver)
         }
-        let old = NSDictionary(contentsOf: agent)?["ProgramArguments"] as? [String]
-        if let path = old?.first, fm.fileExists(atPath: path) { return }
+        let old = NSDictionary(contentsOf: agent), spare = ["MallocSpaceEfficient": "1"] // macOS then keeps less spare memory, which saves about 5 MB
+        if let path = (old?["ProgramArguments"] as? [String])?.first, fm.fileExists(atPath: path), old?["EnvironmentVariables"] as? [String: String] == spare { return }
         // SuccessfulExit false: start again after a crash, but stay closed after Quit.
         let job: [String: Any] = ["Label": id, "ProgramArguments": [app.appendingPathComponent("Contents/MacOS/Quietscape").path], "RunAtLoad": true,
-                                  "KeepAlive": ["SuccessfulExit": false], "LimitLoadToSessionType": "Aqua", "AssociatedBundleIdentifiers": id]
+                                  "KeepAlive": ["SuccessfulExit": false], "LimitLoadToSessionType": "Aqua", "EnvironmentVariables": spare, "AssociatedBundleIdentifiers": id]
         try PropertyListSerialization.data(fromPropertyList: job, format: .xml, options: 0).write(to: agent, options: .atomic)
     }
 
@@ -31,7 +31,7 @@ enum Setup {
     /// Another app may use a folder with the same name, so only our own files go.
     static func remove(home: URL = fm.homeDirectoryForCurrentUser) {
         let (saver, agent, folder) = files(home)
-        for f in [saver, agent, folder.appendingPathComponent("theme")] { try? fm.removeItem(at: f) }
+        for f in [saver, agent, folder.appendingPathComponent("theme"), folder.appendingPathComponent("no-notch")] { try? fm.removeItem(at: f) }
         rmdir(folder.path) // does nothing when the folder still holds something
     }
 }

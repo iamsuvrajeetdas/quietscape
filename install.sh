@@ -1,12 +1,14 @@
 #!/bin/sh
 # Builds and tests Quietscape, then installs and starts it. The app brings its own screen saver.
 # Only test, install nothing:              ./install.sh --check [folder for pictures]
-# Only make Quietscape.dmg for other Macs:  ./install.sh --dmg (also draws the icon and the table with the numbers again)
+# Test the real notch windows:            ./install.sh --live [--fullscreen]
+# Only make Quietscape.dmg for other Macs:  ./install.sh --dmg (also draws the icon and the picture for the README again)
 set -e
-out=${2:+$(mkdir -p "$2" && cd "$2" && pwd)}
+case "$1" in ""|--check|--live|--dmg) ;; *) echo "I do not know $1. Nothing was changed."; exit 1 ;; esac
+[ "$1" = --check ] && out=${2:+$(mkdir -p "$2" && cd "$2" && pwd)}
 cd "$(dirname "$0")"
 id=io.github.iamsuvrajeetdas.quietscape
-version=1.1
+version=1.2
 rm -rf build
 trap 'rm -rf build' EXIT # nothing is left behind
 new=build/Quietscape.app
@@ -29,15 +31,17 @@ $4
 </dict></plist>
 P
 }
-plist $new "$id" APPL '<key>LSUIElement</key><true/><key>CFBundleIconFile</key><string>Icon</string>'
+plist $new "$id" APPL '<key>LSUIElement</key><true/><key>CFBundleIconFile</key><string>Icon</string><key>NSDesktopFolderUsageDescription</key><string>Quietscape shows your newest screenshots when you rest the mouse on the notch.</string><key>LSEnvironment</key><dict><key>MallocSpaceEfficient</key><string>1</string></dict>'
 plist $saver io.github.iamsuvrajeetdas.quietscape.saver BNDL '<key>NSPrincipalClass</key><string>QuietscapeSaver</string>'
 
 shared="Base/Theme.swift Base/SceneView.swift Style/*.swift Themes/*.swift Themes/*/*.swift"
-app="$shared Base/Library.swift Base/SaverSetting.swift Base/Setup.swift Base/main.swift"
-small="-Osize -wmo -swift-version 5 -Xlinker -dead_strip"
+notch="Notch/Notch.swift Notch/Art.swift Notch/Shelf.swift Notch/Screenshots.swift Notch/Picture.swift Notch/Place.swift"
+app="$shared $notch Base/Library.swift Base/SaverSetting.swift Base/Setup.swift Base/main.swift"
+small="-Osize -wmo -swift-version 5 -Xlinker -dead_strip -Xfrontend -disable-reflection-metadata"
 # The tests are a program of their own, so they take no room in the app.
-swiftc -O -swift-version 5 -D CHECK $app Base/Check.swift -o build/check && build/check ${out:+"$out"} &
+swiftc -O -swift-version 5 -D CHECK $app Base/Check.swift Notch/NotchCheck.swift Notch/NotchLive.swift -o build/check && if [ "$1" = --live ]; then build/check "$@"; else build/check ${out:+"$out"}; fi &
 jobs=$!
+[ "$1" = --live ] && { wait $jobs; exit; }
 [ "$1" = --check ] && { wait $jobs; exit; }
 kinds=$(uname -m)
 [ "$1" = --dmg ] && kinds="arm64 x86_64" # Apple chips and older Intel Macs
@@ -54,8 +58,8 @@ strip -x $new/Contents/MacOS/Quietscape $saver/Contents/MacOS/Quietscape
 if [ "$1" = --dmg ]; then
     mkdir -p build/Icon.iconset
     cp Share/Pictures.swift build/main.swift # Swift only allows loose code in a file with this name
-    swiftc -O -swift-version 5 build/main.swift $shared -o build/pictures && build/pictures build
-    uv run --no-project --quiet --with pyoxipng python -c "import oxipng; oxipng.optimize('Share/stats.png', level=6)" # a quarter smaller, same picture
+    swiftc -O -swift-version 5 build/main.swift $shared Notch/Art.swift Notch/Place.swift -o build/pictures && build/pictures build
+    uv run --no-project --quiet --with pillow==12.0.0 Share/shrink.py # fewer colors, so the pictures take a third of the room
     iconutil -c icns build/Icon.iconset -o Share/Icon.icns
 fi
 cp Share/Icon.icns $new/Contents/Resources/

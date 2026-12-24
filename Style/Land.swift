@@ -18,8 +18,8 @@ struct Land {
     private let s: Double, c: Double
     var depth: [Float]
 
-    init(_ size: CGSize, _ cam: Camera) {
-        p = Pixels(size); self.cam = cam
+    init(_ size: CGSize, _ cam: Camera, side: CGFloat? = nil) {
+        p = Pixels(size, side: side); self.cam = cam
         W = Double(p.w); H = Double(p.h); f = cam.focal * H; hor = cam.horizon * H; unit = H / 369
         s = sin(cam.yaw); c = cos(cam.yaw)
         depth = [Float](repeating: 1e9, count: p.w * p.h)
