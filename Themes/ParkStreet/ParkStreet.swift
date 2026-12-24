@@ -56,7 +56,8 @@ private struct Lights {
     private typealias Garland = (z: Double, l: Double, r: Double, sag: Double, tint: Tint)
     private static let garlands: [Garland] = [
         (2.2, 9.6, 10.6, 1.3, .gold), (3.7, 10.8, 9.6, 1.8, .white), (5.6, 9.3, 10.6, 1.6, .gold), (8, 10.7, 9.4, 2.0, .rose), (12.4, 9.3, 10.5, 1.7, .gold), (16.5, 10.5, 9.3, 1.9, .white),
-        (31, 9.4, 10.1, 1.8, .gold), (38, 10.1, 9.4, 1.8, .white), (47, 9.4, 10, 1.8, .gold), (60, 10, 9.5, 1.8, .rose), (80, 9.6, 9.9, 1.8, .gold)]
+        (31, 9.4, 10.1, 1.8, .gold), (38, 10.1, 9.4, 1.8, .white), (47, 9.4, 10, 1.8, .gold), (60, 10, 9.5, 1.8, .rose), (80, 9.6, 9.9, 1.8, .gold),
+        (2.85, 9.4, 10.8, 1.5, .rose), (14.4, 10.4, 9.4, 1.7, .green), (20, 9.4, 10.3, 1.8, .rose), (25.5, 10.2, 9.5, 1.8, .green)]
 
     /// Height of a garland at `u`, from -1 at the left tree to 1 at the right one. Past a tree it hangs on to the next one.
     private func drop(_ g: Garland, _ u: Double) -> Double {
@@ -81,15 +82,21 @@ private struct Lights {
             let tips = (0..<10).map { i -> (Double, Double) in let a = Double(i) * .pi / 5 + .pi / 2, q = i % 2 == 0 ? r : r * 0.45; return (x + q * cos(a), y + q * sin(a)) }
             for i in 0..<10 { let a = tips[i], b = tips[(i + 1) % 10]; for s in 0..<4 { let t = Double(s) / 4; bulb(a.0 + (b.0 - a.0) * t, a.1 + (b.1 - a.1) * t, Lights.along(g, u), tint, 0.09, turn: Double(i) / 10, shine: 0.45) } }
         }
-        // The arch over the road, with a great burst of light on top.
-        let z = 25.0
+        // Two arches over the road, each with a great burst of light on top.
+        for z in [25.0, 42] {
         for row in 0..<3 { for i in 0...70 { let u = Double(i) / 35 - 1; bulb(u * 8.4, 6.6 + 1.5 * cos(u * .pi / 2) + 0.32 * sin(u * 9) + Double(row) * 0.42, z, row == 1 ? .white : .gold, 0.11, turn: Double(i) / 12, shine: 1.3) } }
         for i in 0..<24 { let a = Double(i) / 24 * 2 * .pi, long = i % 2 == 0 ? 2.5 : 1.6
             for s in 2..<14 where Double(s) * 0.19 < long { bulb(Double(s) * 0.19 * cos(a), 10.6 + Double(s) * 0.19 * sin(a), z, i % 2 == 0 ? .gold : .white, 0.11, turn: -Double(s) / 12, shine: 0.8) } }
+        }
+        // Every crown is full of small lights, most of them gold.
+        for t in Lights.trees { for i in 0..<130 {
+            let a = Double(i) * 2.399, k = sqrt((Double(i) + 0.5) / 130), r = noise(Double(i), Double(t.n), 53)
+            bulb(t.x + cos(a) * k * t.wide * 1.02, 9.8 + sin(a) * k * t.wide * 0.80, t.z - 1.5, r > 0.86 ? .white : r > 0.72 ? (t.n % 2 == 0 ? .rose : .green) : .gold, 0.07, turn: r * 7, shine: 0.7)
+        } }
         // Lights wound around the trunks.
         for t in Lights.trees where t.z < 40 {
             // Strings that fall from the branches like rain.
-            for n in 0..<9 { let r = { (k: Double) in noise(Double(n) * 1.9, Double(t.n) + k * 0.37, 51) }, x = t.x + (Double(n) / 8 - 0.5) * t.wide * 1.7, long = Int(14 + 20 * r(1))
+            for n in 0..<13 { let r = { (k: Double) in noise(Double(n) * 1.9, Double(t.n) + k * 0.37, 51) }, x = t.x + (Double(n) / 12 - 0.5) * t.wide * 1.7, long = Int(14 + 20 * r(1))
                 for i in 0..<long { bulb(x, 8.2 + 0.8 * r(2) - Double(i) * 0.19, t.z - 1.5, n % 3 == 1 ? .green : n % 3 == 2 ? .white : .gold, 0.05, turn: Double(i) / 20 + r(3), shine: 0.8) } }
             for i in 0..<70 { let a = Double(i) * 0.7; if sin(a) < 0.3 { bulb(t.x + 0.42 * cos(a), 1 + Double(i) * 0.09, t.z - 0.4, .gold, 0.06, turn: Double(i) / 24, shine: 0.5) } } }
     }
@@ -179,16 +186,22 @@ private struct Lights {
         for g in Lights.garlands { things.append((spot(0, 9, g.z).d + 0.4, { $0.wire(g) })) }
         for b in bulbs { things.append((b.d, { $0.light(b) })) }
         for t in things.sorted(by: { $0.d > $1.d }) { t.draw(&self) }
-        crow()
+        owl()
         frame()
     }
 
-    /// The small thing to find: a crow that sleeps on a wire in front of the moon.
-    private mutating func crow() {
-        let g = Lights.garlands[3], u = -0.055, q = spot(u * 10.5, drop(g, u), Lights.along(g, u)), k = max(1, Int(unit.rounded()))
-        let bird = [".####......", "######.....", ".#####.....", "..######...", "..#######..", "..########.", "...#######.", "...########", "....#######", ".....######", ".....#.#.##", ".....#.#..#", "..........."], foot = Int(q.y) + max(1, Int(0.135 * f / q.d + 0.5))
-        for (row, line) in bird.enumerated() { for (col, c) in line.enumerated() where c == "#" {
-            for j in 0..<k { for i in 0..<k { p[Int(q.x) + (col - 6) * k + i, foot + (11 - row) * k + j] = Lights.dark.at(row < 3 ? 0.35 : 0.12, col, row) } }
+    /// The small thing to find: a white owl on a wire, next to the moon.
+    private mutating func owl() {
+        let g = Lights.garlands[3], k = max(1, Int(unit.rounded()))
+        let edge = (Lights.stand.x - (W / 2 - Double(12 * k)) * spot(0, drop(g, 0), g.z).d / f) / 10.5 // on an upright screen it moves in
+        let u = max(-0.33, edge), q = spot(u * 10.5, drop(g, u), Lights.along(g, u))
+        let bird = ["....#########....", "..#############..", ".###############.", ".###############.", "####+++###+++####", "###+ooo+#+ooo+###", "###+oeo+#+oeo+###", "###+ooo+e+ooo+###",
+                    "####+++#e#+++####", ".###############.", ".###############.", "..#############..", ".##+####+####+##.", "+###+##+#+##+###+", "+##+##+###+##+##+", "++####+###+####++",
+                    "++##+###+###+##++", "++###+#####+###++", "+++###+###+###+++", ".++####+#+####++.", ".+++#########+++.", "..+++#######+++..", ".....#######.....", ".....oo...oo....."]
+        let foot = Int(q.y) + max(1, Int(0.135 * f / q.d + 0.5))
+        for (row, line) in bird.enumerated() { for (col, c) in line.enumerated() where c != "." {
+            let color = c == "e" ? Lights.dark.at(0, 0, 0) : c == "o" ? Lights.lit.at(1, 0, 0) : Lights.moon.at(c == "+" ? 0 : 0.5 + Double(col) * 0.03, col, row)
+            for j in 0..<k { for i in 0..<k { p[Int(q.x) + (col - 8) * k + i, foot + (23 - row) * k + j] = color } }
         } }
     }
 
