@@ -14,11 +14,34 @@ flowchart TD
     N -- You rest the mouse on the notch --> B[Click to copy it again, or drag it out]
 ```
 
+## The layers of the app
+
+The arrows show what builds on what. A wallpaper never touches the system. The core knows only the list of wallpapers and the ids of removed ones.
+
+```mermaid
+flowchart TD
+    subgraph P[What you use]
+        A[App: menu, wallpaper window, setup, updates]
+        N[Notch board]
+        V[Screen saver]
+    end
+    T[Themes: one folder per wallpaper]
+    K[Core: what a wallpaper is, the scene, your pick]
+    Y[Style: pixels, shades, color cycling, camera, top bar scenes]
+    A --> N
+    A --> K
+    V --> K
+    K --> T
+    T --> Y
+```
+
+The core is two files, `Base/Theme.swift` and `Base/SceneView.swift`. The app and the screen saver are built from the same core, style and themes, so they always show the same picture. A new wallpaper is a new folder in `Themes/` and one word in `Themes/All.swift`. Nothing else changes.
+
 ## Folders
 
 - `Base/`: desktop windows, menu, pause rules, screen saver, setup and checks
 - `Notch/`: the board behind the notch
-- `Style/`: the two drawing styles in code
+- `Style/`: pixels, shades, color cycling, the camera and the pen for top bar scenes
 - `Themes/`: one folder per wallpaper
 - `Share/`: icon, disk image and the pictures in the README
 

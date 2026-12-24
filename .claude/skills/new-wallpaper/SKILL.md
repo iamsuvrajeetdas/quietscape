@@ -10,9 +10,10 @@ One request makes one complete wallpaper. It gets its own scene, colors and mood
 ## 1. Style first
 
 1. Read `STYLE.md`. It decides the look. The request decides the scene.
-2. Fill in "The layers" from `STYLE.md` for this idea, one line per layer, from the view to the top bar. Draw nothing before this is done.
+2. For a real place, look at photos or a video of it first and name the shapes people know it by. Ask for a recording if you find none.
+3. Fill in "The layers" from `STYLE.md` for this idea, one line per layer, from the view to the top bar. Draw nothing before this is done.
    Then fill in its card. For a complex idea, say where each part went.
-3. Show the card before you build. Ask only if the scene itself is unclear.
+4. Show the card before you build. Ask only if the scene itself is unclear.
 
 Never bend the style to fit an idea. If the idea breaks a rule, name the rule and offer a version that keeps it.
 

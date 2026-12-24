@@ -16,6 +16,8 @@ Follow `.claude/skills/new-wallpaper/SKILL.md`. Each wallpaper is one complete p
 - Publish to everyone: raise `version` in `install.sh`, commit, push, then `./install.sh --release <file with the release notes>`. It installs itself on every Mac within about a day, so only do this when the owner asks for that release.
 
 ## Where things go
+The layers, from top to bottom: app, notch board and screen saver, then the core (`Base/Theme.swift` and `Base/SceneView.swift`), then `Themes/`, then `Style/`. A theme uses only `Style/`. `DETAILS.md` has the diagram. Keep it true when you move something.
+
 - `Base/`: desktop windows, the menu, the window with all wallpapers, pausing, theme choice, installing and removing itself (`Setup.swift`), updating itself (`Update.swift`), the screen saver and the Mac's setting for it, checks. It knows nothing about any one theme, except the ids of removed ones in `Choice.theme`.
 - `Notch/`: the board behind the notch. `Notch.swift` holds its windows, `Art.swift` its drawing, `Shelf.swift` what it remembers.
 - `Style/`: the style in code. Pen, accent, the stick figure, and `Burst` for top bar scenes. `Vivid.swift` holds the pixels, shades and color cycling. `Land.swift` is the camera: it paints a landscape from any viewpoint.

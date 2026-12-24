@@ -84,6 +84,21 @@ Every scene is stacked from back to front. Fill in this table before you draw an
 | Near | The dark edge of the place you stand on | Leaves of your own tree, the wall of the fort |
 | Top bar | The joke | A cloud and an umbrella |
 
+### When you look up
+
+The sky is then the middle of the picture, and the layers move:
+
+| Layer | Looking down | Looking up, as in Park Street |
+|---|---|---|
+| Middle | The land with its long line | The moon, large and in the center |
+| Far | Hills under the sky | What stands at the end of the street, low in the picture: the arch with its fir trees |
+| Moving part | Water, snow, sand | The lights. The net of small ones crosses the whole sky and gets denser towards the end of the street |
+| Near | The edge you stand on | Tree crowns on both sides and dark leaves along the bottom |
+
+- Trees, arch and strings follow the camera. Signs that hang or stand, such as bells, stars and light trees, face the viewer, or the steep angle squashes them.
+- Keep the moon free. Only one wire crosses it, and the white owl sits beside it, because white on white disappears.
+- Give each kind of light its own shape. A string is a row of dots, a sign is an unbroken line with dots inside.
+
 ## What makes each one different
 
 Fill in this card first. It is the whole design.
@@ -94,7 +109,7 @@ Fill in this card first. It is the whole design.
 | Where do you stand? | On the side of the peak above the valley | In the top of a tall tree | At the top edge of the valley, looking steeply down | On the wall of the fort, next to an old cannon | On the crest of a high dune | On Park Street in Kolkata, looking up |
 | Time of day | Evening, with a thin warm strip behind the hills | Daylight, with a pale gap in the sky over the river | Evening after rain, almost without sky | Just after sunset | Eight in the evening, with stars, a young moon and the last glow | 11 at night, under a full moon |
 | Shades | Sky 11, snow 9, 7 and 5 from near to far, flakes 8, needles 4, 3 and 3, walls 4, glow 4, water 3, red 3, gold 3, lamps 3, five flag colors | Sky 11, river 10, clouds 6, leaves 8, 7, 6, 5 and 4 from near to far, wood 5, front frame 6, roof 4, lamps 3 | Sky 11, water 10, grass 8, 6 and 5 from near to far, front frame 6, ripe rice 5, roofs 5, lamps 3 | Sky 11, blue walls 7, far walls 5, stone 7, water 7, front frame 6, white walls 5, far palace 5, lamps 3 | Sky 10, sand 10, blown sand 8, far dunes 5, tents and camels 4, lamps 3, stars 3 | Sky 10, warm glow 7, clouds 6, moon 6, leaves 8, lit leaves 4, front frame 5, bulbs 3 for each of four colors |
-| Which material moves? | The snow. Flakes pass still pixels, a few at each step | The river | The water in the fields | The lake | The blown sand. Wisps pass still pixels, always to the right | The bulbs. Each one breathes within its own color, and the light runs along the string |
+| Which material moves? | The snow. Flakes pass still pixels, a few at each step | The river | The water in the fields | The lake | The blown sand. Wisps pass still pixels, always to the right | The lights. Each one breathes within its own color, and the light runs along the string |
 | What frames it? | Firs on both sides, a dark slope below | The big leaves of your own tree in both corners | Banana leaves in the corners, dark grass below | The dark wall of the fort | The dark crest at your feet | Street trees on both sides, dark leaves below |
 | What is the small thing to find? | A monastery with a golden roof | One house on stilts with its lamp on | A village on a round hill, with its lamps on | A clock tower, and a palace on the far hill | Two tents, a fire and three camels | A white owl on a wire next to the moon |
 | What is the character doing? | No character | No character | No character | No character | No character | No character |
@@ -107,6 +122,7 @@ Fill in this card first. It is the whole design.
 3. **Keep to one family of colors.** One small warm part may stand out.
 4. **Build it from a few big, soft shapes** and one long line that leads the eye.
 5. **Write the joke as "someone does something, and it goes wrong".**
+6. **For a real place, look at footage of it first.** Write down the three or four shapes that people know it by, and draw those. Never copy a frame.
 
 A simple request, such as "rain", gets the full card. Fill the gaps yourself.
 
