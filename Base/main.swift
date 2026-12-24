@@ -20,6 +20,7 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var status: NSStatusItem!
     private lazy var library = Library { [weak self] in self?.use($0) }
     private var notch: Notch?
+    private let update = Update()
     private var userPaused = false, screenOff = false, sessionInactive = false
 
     func applicationDidFinishLaunching(_ n: Notification) {
@@ -41,6 +42,9 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
         try? FileManager.default.removeItem(at: Notch.outbox) // left behind if the app was stopped the hard way
         startNotch()
+        screenOff = CGDisplayIsAsleep(CGMainDisplayID()) != 0 // an update starts the app again while the display is off
+        if screenOff { refresh() }
+        if Choice.updates { update.start() }
         // After an update, screen saver helpers that are waiting unseen still hold the old version. This asks them to quit.
         DistributedNotificationCenter.default().postNotificationName(.init("io.github.iamsuvrajeetdas.quietscape.started"), object: nil, deliverImmediately: true)
 
@@ -67,7 +71,17 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
         if let n = notch { n.stop(); notch = nil } else { startNotch(fresh: true) }
     }
 
-    func applicationWillTerminate(_ n: Notification) { notch?.stop() }
+    @objc private func toggleUpdates() {
+        do { try Choice.save(updates: !Choice.updates) } catch { NSAlert(error: error).runModal(); return }
+        if Choice.updates { update.start() } else { update.stop() }
+    }
+
+    @objc private func openDownload() { NSWorkspace.shared.open(URL(string: Update.releases + "/latest")!) }
+
+    func applicationWillTerminate(_ n: Notification) {
+        notch?.stop()
+        update.install(restart: false)
+    }
 
     private func show(_ t: Theme, fade: Bool = false) {
         theme = t
@@ -133,8 +147,8 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
             for w in windows { w.view.running = ok && w.window.occlusionState.contains(.visible) }
         }
     }
-    @objc private func screensSlept() { screenOff = true; refresh() }
-    @objc private func screensWoke() { screenOff = false; refresh() }
+    @objc private func screensSlept() { screenOff = true; refresh(); update.install(restart: true) }
+    @objc private func screensWoke() { screenOff = false; refresh(); update.look() }
     @objc private func sessionLeft() { sessionInactive = true; refresh() }
     @objc private func sessionBack() { sessionInactive = false; refresh() }
 
@@ -158,6 +172,12 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
             let item = menu.addItem(withTitle: "Notch Board", action: #selector(toggleNotch), keyEquivalent: "")
             item.target = self
             item.state = notch == nil ? .off : .on
+        }
+        if !Update.key.isEmpty {
+            let item = menu.addItem(withTitle: "Update Automatically", action: #selector(toggleUpdates), keyEquivalent: "")
+            item.target = self
+            item.state = Choice.updates ? .on : .off
+            if let v = update.blocked { menu.addItem(withTitle: "Download Version \(v)…", action: #selector(openDownload), keyEquivalent: "").target = self }
         }
         menu.addItem(withTitle: userPaused ? "Resume" : "Pause", action: #selector(togglePause), keyEquivalent: "").target = self
         menu.addItem(withTitle: "Remove Quietscape…", action: #selector(remove), keyEquivalent: "").target = self
@@ -184,6 +204,7 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
         guard ask("Remove Quietscape?", "Your own wallpaper comes back. " + (known ? "So does the screen saver you had before." : "Then choose a screen saver in System Settings.")
                   + " The app goes to the Trash.", ["Remove", "Cancel"]) else { return }
         if SaverSetting.restore() { SaverSetting.restartHelper() }
+        update.stop() // or quitting would put a new version in place
         Setup.remove()
         NSWorkspace.shared.recycle([Bundle.main.bundleURL]) { _, error in
             DispatchQueue.main.async {
@@ -217,8 +238,18 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
 let wanted = CommandLine.arguments.dropFirst().first
 if wanted == "--live" { runLive() }
 if wanted == "--cover" { runCover() }
+if wanted == "--package" { // the last test before a release: would the apps out there accept this file?
+    let folder = FileManager.default.temporaryDirectory.appendingPathComponent("quietscape-package-\(getpid())")
+    try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+    let new = Update.open(try Data(contentsOf: URL(fileURLWithPath: CommandLine.arguments[2])), key: Update.key, than: "0", in: folder)
+    try FileManager.default.removeItem(at: folder)
+    guard let new, new.version == CommandLine.arguments[3] else { print("FAILED: the apps out there would refuse this update"); exit(1) }
+    print("ok: the update is signed and complete")
+    exit(0)
+}
 let pictures = wanted.map { URL(fileURLWithPath: $0) }
 checkNotch(savingTo: pictures)
+checkUpdate()
 checkThemes(savingTo: pictures)
 #else
 switch CommandLine.arguments.dropFirst().first { // for install.sh and uninstall.sh

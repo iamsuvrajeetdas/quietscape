@@ -31,7 +31,7 @@ enum Setup {
     /// Another app may use a folder with the same name, so only our own files go.
     static func remove(home: URL = fm.homeDirectoryForCurrentUser) {
         let (saver, agent, folder) = files(home)
-        for f in [saver, agent, folder.appendingPathComponent("theme"), folder.appendingPathComponent("no-notch")] { try? fm.removeItem(at: f) }
+        for f in [saver, agent, folder.appendingPathComponent("theme"), folder.appendingPathComponent("no-notch"), folder.appendingPathComponent("no-updates")] { try? fm.removeItem(at: f) }
         rmdir(folder.path) // does nothing when the folder still holds something
     }
 }

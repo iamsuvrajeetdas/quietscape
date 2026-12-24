@@ -1,6 +1,6 @@
 # How Quietscape works
 
-Quietscape draws every scene on your Mac. There are no videos or photos in it. It uses no network.
+Quietscape draws every scene on your Mac. There are no videos or photos in it. It uses the network for one thing: it asks GitHub once a day for a new version.
 
 ```mermaid
 flowchart TD
@@ -52,6 +52,7 @@ Copy `Themes/AmazonVanilla/` for dots or `Themes/AmazonVivid/` for a painted sce
 | `LaunchAgents/io.github.iamsuvrajeetdas.quietscape.plist` | The start at login |
 | `Application Support/Quietscape/theme` | Your pick |
 | `Application Support/Quietscape/no-notch` | Only there when you switched the notch board off |
+| `Application Support/Quietscape/no-updates` | Only there when you switched automatic updates off |
 | `Application Support/Quietscape/before.plist` | Your screen saver setting from before |
 | `Application Support/com.apple.wallpaper/Store/Index.plist` | The system's own file, where only the screen saver changes |
 
@@ -60,6 +61,25 @@ macOS has no official way for an app to choose the screen saver, so Quietscape e
 A picture you drag out of the board is first saved in a temporary folder, because most apps want a file. That folder is emptied when you quit.
 
 The app also looks at the clipboard twice a second, because macOS sends no message when you copy. It skips copies from your iPhone.
+
+## Updates
+
+```mermaid
+flowchart TD
+    A[Once a day] --> B{Newer version on GitHub?}
+    B -- No --> A
+    B -- Yes --> C[Download it]
+    C --> D{Right signature, newer, runs on this macOS?}
+    D -- No --> X[Throw it away]
+    D -- Yes --> E[Wait until the display is off, you quit, or a day has passed]
+    E --> F[Replace the app and start it again]
+```
+
+`Quietscape.update` in each release is an Ed25519 signature of 64 bytes followed by a zip file with the app. The public key is in `Base/Update.swift`. The private key is in the keychain of the person who publishes and never on GitHub, so access to the GitHub account alone is not enough to send out an update.
+
+GitHub sees the internet address of your Mac when it asks, as with any website. Quietscape sends nothing else about you. If only an administrator may change the app, the update is not installed and the menu offers the download page instead.
+
+If you build your own copy, make your own key with `Share/Key.swift` and change the address in `Base/Update.swift`. Otherwise your copy is replaced by the next official version. An empty key switches updates off.
 
 ## Measured
 

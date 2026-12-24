@@ -2,13 +2,21 @@
 # Builds and tests Quietscape, then installs and starts it. The app brings its own screen saver.
 # Only test, install nothing:              ./install.sh --check [folder for pictures]
 # Test the real notch windows:            ./install.sh --live [--fullscreen]
+# Publish a new version to everyone:       ./install.sh --release <file with the release notes>
 # Only make Quietscape.dmg for other Macs:  ./install.sh --dmg (also draws the icon and the picture for the README again)
 set -e
-case "$1" in ""|--check|--live|--dmg) ;; *) echo "I do not know $1. Nothing was changed."; exit 1 ;; esac
+case "$1" in ""|--check|--live|--dmg|--release) ;; *) echo "I do not know $1. Nothing was changed."; exit 1 ;; esac
 [ "$1" = --check ] && out=${2:+$(mkdir -p "$2" && cd "$2" && pwd)}
 cd "$(dirname "$0")"
+if [ "$1" = --release ]; then
+    [ -s "$2" ] || { echo "Which file holds the release notes? Nothing was published."; exit 1; }
+    git fetch -q --tags
+    [ -z "$(git status --porcelain)" ] && [ "$(git rev-parse HEAD)" = "$(git rev-parse origin/main)" ] || { echo "Commit and push everything first. Nothing was published."; exit 1; }
+    grep -q 'static let key = ""' Base/Update.swift && { echo "There is no update key yet, see Share/Key.swift. Nothing was published."; exit 1; }
+fi
 id=io.github.iamsuvrajeetdas.quietscape
 version=1.2.1
+if [ "$1" = --release ] && git rev-parse -q --verify "refs/tags/v$version" >/dev/null; then echo "Version $version is out already. Raise the number in install.sh. Nothing was published."; exit 1; fi
 rm -rf build
 trap 'rm -rf build' EXIT # nothing is left behind
 new=build/Quietscape.app
@@ -36,15 +44,15 @@ plist $saver io.github.iamsuvrajeetdas.quietscape.saver BNDL '<key>NSPrincipalCl
 
 shared="Base/Theme.swift Base/SceneView.swift Style/*.swift Themes/*.swift Themes/*/*.swift"
 notch="Notch/Notch.swift Notch/Art.swift Notch/Shelf.swift Notch/Screenshots.swift Notch/Picture.swift Notch/Place.swift"
-app="$shared $notch Base/Library.swift Base/SaverSetting.swift Base/Setup.swift Base/main.swift"
+app="$shared $notch Base/Library.swift Base/SaverSetting.swift Base/Setup.swift Base/Update.swift Base/main.swift"
 small="-Osize -wmo -swift-version 5 -Xlinker -dead_strip -Xfrontend -disable-reflection-metadata"
 # The tests are a program of their own, so they take no room in the app.
-swiftc -O -swift-version 5 -D CHECK $app Base/Check.swift Notch/NotchCheck.swift Notch/NotchLive.swift -o build/check && if [ "$1" = --live ]; then build/check "$@"; else build/check ${out:+"$out"}; fi &
+swiftc -O -swift-version 5 -D CHECK $app Base/Check.swift Base/UpdateCheck.swift Notch/NotchCheck.swift Notch/NotchLive.swift -o build/check && if [ "$1" = --live ]; then build/check "$@"; else build/check ${out:+"$out"}; fi &
 jobs=$!
 [ "$1" = --live ] && { wait $jobs; exit; }
 [ "$1" = --check ] && { wait $jobs; exit; }
 kinds=$(uname -m)
-[ "$1" = --dmg ] && kinds="arm64 x86_64" # Apple chips and older Intel Macs
+case "$1" in --dmg|--release) kinds="arm64 x86_64" ;; esac # Apple chips and older Intel Macs
 for k in $kinds; do
     swiftc $small -target $k-apple-macos13.0 -module-name Quietscape $app -o build/app-$k &
     jobs="$jobs $!"
@@ -67,10 +75,17 @@ codesign --force --sign - $saver 2>/dev/null
 codesign --force --sign - $new 2>/dev/null
 codesign --verify --deep --strict $new
 
-if [ "$1" = --dmg ]; then
-    rm -f Quietscape.dmg
+if [ "$1" = --dmg ] || [ "$1" = --release ]; then
+    rm -f Quietscape.dmg Quietscape.update
     uvx --quiet dmgbuild==2.0.0 -s Share/dmg.py Quietscape Quietscape.dmg >/dev/null
     echo "Quietscape.dmg is ready: $(du -h Quietscape.dmg | cut -f1 | tr -d ' ')"
+    [ "$1" = --dmg ] && exit
+    ditto -c -k --keepParent $new build/update.zip
+    swiftc -O -suppress-warnings Share/Key.swift -o build/key
+    echo "macOS now asks for your password, because the update has to be signed."
+    build/key sign build/update.zip Quietscape.update
+    build/check --package Quietscape.update $version
+    gh release create "v$version" Quietscape.dmg Quietscape.update --target "$(git rev-parse HEAD)" --title "Quietscape $version" --notes-file "$2"
     exit
 fi
 

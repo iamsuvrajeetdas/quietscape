@@ -13,9 +13,10 @@ Follow `.claude/skills/new-wallpaper/SKILL.md`. Each wallpaper is one complete p
 - Test only: `./install.sh --check [folder for pictures]`
 - Test the real notch windows: `./install.sh --live`
 - Disk image for other Macs: `./install.sh --dmg`
+- Publish to everyone: raise `version` in `install.sh`, commit, push, then `./install.sh --release <file with the release notes>`. It installs itself on every Mac within about a day, so only do this when the owner asks for that release.
 
 ## Where things go
-- `Base/`: desktop windows, the menu, the window with all wallpapers, pausing, theme choice, installing and removing itself (`Setup.swift`), the screen saver and the Mac's setting for it, checks. It knows nothing about any one theme, except that `Check.swift` also tests the snow numbers.
+- `Base/`: desktop windows, the menu, the window with all wallpapers, pausing, theme choice, installing and removing itself (`Setup.swift`), updating itself (`Update.swift`), the screen saver and the Mac's setting for it, checks. It knows nothing about any one theme, except that `Check.swift` also tests the snow numbers.
 - `Notch/`: the board behind the notch. `Notch.swift` holds its windows, `Art.swift` its drawing, `Shelf.swift` what it remembers.
 - `Style/`: the two styles in code. Grid, dots, pen, accent, the character, and `Burst` for top bar scenes. `Vivid.swift` holds the pixels, shades and color cycling. `Land.swift` is the camera: it paints a landscape from any viewpoint, for both styles.
 - `Share/`: the layout of the disk image, the icon and the pictures for the README.
@@ -27,7 +28,9 @@ Follow `.claude/skills/new-wallpaper/SKILL.md`. Each wallpaper is one complete p
 - Swift and Apple frameworks only. It builds with the command line tools, without Xcode.
 - Everything is computed. No screenshots, photos, videos or web pages, and nothing copied from someone else's art, characters or logos.
 - Never draw on a tick. Slide layers and swap ready pictures. In Snow Vanilla the flakes hang in six groups, and a tick moves the groups.
-- No network access and no AI calls.
+- No AI calls. `Update.swift` is the only code that uses the network, and it only talks to the releases of this repo.
+- Never weaken or skip the signature check in `Update.open`. The private key never leaves the keychain: do not print it, copy it or write it to a file.
+- A broken release cannot repair itself, because the broken app is what looks for the next one. Start the finished app before you publish it.
 - No cache files. Keep nothing in memory that can be worked out again quickly.
 - Tests must never call `SaverSetting.useQuietscape()` on the real file. Pass a copy.
 - Tests must never write the saved choice, `~/Library/Application Support/Quietscape/theme`. Point a scratch copy of the code at another folder.

@@ -37,7 +37,14 @@ macOS blocks Quietscape the first time, because I don't pay for an Apple develop
 - There is no Open Anyway button: double-click Quietscape again, click Done, and go straight back to Privacy & Security. The button disappears after about an hour.
 - It is still missing on a work or school Mac: only the people who manage that Mac can allow it.
 - You clicked Move to Bin: start again from step 1.
-- You installed a new version: macOS asks once more.
+
+## Updates
+
+You install Quietscape once. After that, new versions and new wallpapers arrive by themselves. Quietscape looks for them on GitHub once a day and installs them when your display turns off or when you quit. If your display stays on for a whole day, Quietscape restarts itself once for the update. Your wallpaper stays the one you picked.
+
+Every update is signed, and Quietscape refuses one with a wrong signature. To switch updates off, click the menu bar icon and then Update Automatically.
+
+If you have version 1.2.1 or older, download it once more from this page.
 
 ## Use it as a screen saver
 
@@ -51,7 +58,7 @@ Rest the mouse on the notch. Your last copied texts, pictures and screenshots ar
 
 <img src="Share/notch.png" alt="The notch board with five pictures and five texts" width="462">
 
-Your copies never leave your Mac and are gone when you quit. Copies that a password app marks as secret are skipped. A password copied from anywhere else shows up on the board like any other text. macOS asks once if Quietscape may see your Desktop, because screenshots are saved there. To switch the board off, click the menu bar icon and then Notch Board.
+Your copies never leave your Mac. They are gone when you quit or when an update is installed. Copies that a password app marks as secret are skipped. A password copied from anywhere else shows up on the board like any other text. macOS asks once if Quietscape may see your Desktop, because screenshots are saved there. To switch the board off, click the menu bar icon and then Notch Board.
 
 ## Battery
 

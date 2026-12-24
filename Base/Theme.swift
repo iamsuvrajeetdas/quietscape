@@ -70,6 +70,15 @@ enum Choice {
         if notch { if !self.notch { try FileManager.default.removeItem(at: noNotch) } } else { try Data().write(to: noNotch) }
     }
 
+    /// Updates install themselves until someone switches that off.
+    private static let noUpdates = folder.appendingPathComponent("no-updates")
+    static var updates: Bool { !FileManager.default.fileExists(atPath: noUpdates.path) }
+
+    static func save(updates: Bool) throws {
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        if updates { if !self.updates { try FileManager.default.removeItem(at: noUpdates) } } else { try Data().write(to: noUpdates) }
+    }
+
     static func save(_ theme: Theme) throws {
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         try theme.id.write(to: folder.appendingPathComponent("theme"), atomically: true, encoding: .utf8)
