@@ -4,11 +4,8 @@ let riceTerraces = Theme(
     id: "rice-terraces", name: "Rice Terraces Vivid", icon: "mountain.2",
     mood: "Evening light on a valley of flooded fields",
     ground: rgb(12, 24, 28),
-    ink: rgb(190, 200, 150),
-    animation: { Cycle(Terraces($0.size).l.p, Terraces.water) },
-    mascot: nil,
-    bar: frogAndFirefly,
-    vivid: true)
+    animation: { Cycle(Terraces($0).l.p, Terraces.water) },
+    bar: frogAndFirefly)
 
 /// Flooded rice terraces after rain, straight down from the top of the valley. Only the water moves.
 private struct Terraces {

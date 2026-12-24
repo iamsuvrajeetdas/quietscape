@@ -4,11 +4,8 @@ let snowVivid = Theme(
     id: "blue-hour", name: "Snow Vivid", icon: "snowflake",
     mood: "Evening snow over Bir, seen from Billing",
     ground: rgb(12, 24, 40),
-    ink: rgb(150, 190, 215),
-    animation: { Cycle(Billing($0.size).l.p) },
-    mascot: nil,
-    bar: sneezingSnowman,
-    vivid: true)
+    animation: { Cycle(Billing($0).l.p) },
+    bar: sneezingSnowman)
 
 /// The valley of Bir in the Himalaya, from the side of the peak above it, where the paragliders start. Only the falling snow moves.
 struct Billing {

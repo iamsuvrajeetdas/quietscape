@@ -10,7 +10,6 @@ extension NSScreen {
         return CGRect(x: (right - width).rounded(), y: frame.height - height, width: width, height: height)
     }
     static var hasNotch: Bool { screens.contains { $0.safeAreaInsets.top > 0 } }
-    var dock: CGFloat { max(0, visibleFrame.minY - frame.minY) }
 }
 
 final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
@@ -91,7 +90,7 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 
     private var currentLayout: [[CGRect]] {
-        NSScreen.screens.map { [$0.frame, $0.strip ?? .zero, CGRect(x: $0.backingScaleFactor, y: theme.vivid ? 0 : $0.dock, width: 0, height: 0)] }
+        NSScreen.screens.map { [$0.frame, $0.strip ?? .zero, CGRect(x: $0.backingScaleFactor, y: 0, width: 0, height: 0)] }
     }
 
     /// macOS also sends this when nothing we use has changed. Starting over then would reset the scene.
@@ -116,7 +115,7 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
             w.ignoresMouseEvents = true
             w.hasShadow = false
             let v = SceneView(theme: theme, size: screen.frame.size, scale: screen.backingScaleFactor,
-                              dock: screen.dock, strip: screen.strip)
+                              strip: screen.strip)
             w.contentView = v
             w.setFrame(screen.frame, display: true)
             w.alphaValue = fade ? 0 : 1

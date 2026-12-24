@@ -40,12 +40,11 @@ func text(_ s: String, _ x: CGFloat, _ y: CGFloat, _ color: NSColor, _ weight: N
     NSAttributedString(string: s, attributes: [.font: NSFont.systemFont(ofSize: points, weight: weight), .foregroundColor: color]).draw(at: CGPoint(x: x, y: y - points * 0.62))
 }
 
-/// Every wallpaper with its name, two in a row. The dots of a vanilla one would vanish in a small picture, so that one shows a part of the screen.
+/// Every wallpaper with its name, two in a row.
 func makeOverview(_ path: String) {
     let w: CGFloat = 400, h: CGFloat = 250, gap: CGFloat = 20, name: CGFloat = 34, rows = CGFloat((themes.count + 1) / 2)
-    let parts = ["first-snow": CGPoint(x: 900, y: 40), "amazon-canopy-rain": CGPoint(x: 455, y: 120), "rain-rooftops": CGPoint(x: 330, y: 230)] // the lower left corner of that part
     let size = CGSize(width: 2 * w + 3 * gap, height: rows * (h + name + gap) + gap)
-    let scenes = themes.map { scene($0, CGSize(width: 1710, height: 1107), $0.vivid ? 1 : 2) } // first, because drawing one takes over where text goes
+    let scenes = themes.map { scene($0, CGSize(width: 1710, height: 1107), 1) } // first, because drawing one takes over where text goes
     save(draw(size.width, size.height, 2) { c in
         c.addPath(CGPath(roundedRect: CGRect(origin: .zero, size: size), cornerWidth: 14, cornerHeight: 14, transform: nil))
         c.clip()
@@ -54,8 +53,7 @@ func makeOverview(_ path: String) {
         c.interpolationQuality = .high
         for (i, t) in themes.enumerated() {
             let box = CGRect(x: gap + CGFloat(i % 2) * (w + gap), y: size.height - CGFloat(i / 2 + 1) * (h + name + gap) + name, width: w, height: h)
-            let part = parts[t.id].map { CGRect(x: $0.x * 2, y: (1107 - $0.y - 500) * 2, width: 1600, height: 1000) } ?? CGRect(x: 0, y: 19, width: 1710, height: 1069)
-            c.draw(scenes[i].cropping(to: part)!, in: box)
+            c.draw(scenes[i].cropping(to: CGRect(x: 0, y: 19, width: 1710, height: 1069))!, in: box)
             text(t.name, box.minX, box.minY - name / 2, .white, .medium, 14)
         }
     }, path)

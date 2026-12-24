@@ -8,10 +8,10 @@ func checkThemes(savingTo folder: URL?) {
     checkSaverSetting()
     checkSetup()
     need(Set(themes.map(\.id)).count == themes.count, "two themes share an id")
-    checkSnow()
+    need(Set(Choice.heir.values).isSubset(of: themes.map(\.id)), "a removed theme has no successor")
     for theme in themes {
         for (w, h) in [(1, 200), (17, 200), (300, 40), (5120, 1440)] as [(CGFloat, CGFloat)] { // odd and very large displays
-            let view = SceneView(theme: theme, size: CGSize(width: w, height: h), scale: 1, dock: 70)
+            let view = SceneView(theme: theme, size: CGSize(width: w, height: h), scale: 1)
             for _ in 0..<3_000 { autoreleasepool { view.tick() } } // 5 minutes
             need(view.inStep, "\(theme.name): something is out of place at \(w) x \(h)")
         }
@@ -31,7 +31,7 @@ func checkThemes(savingTo folder: URL?) {
             let change = difference(start, picture(bar.layer, strip.size, 2, theme.ground))
             need(change < 0.001, "\(theme.name): act \(act + 1) of the top bar does not end where it started (\(change))")
         }
-        theme.vivid ? checkVivid(theme) : checkStyle(theme)
+        checkVivid(theme)
         if let folder { save(theme, bar, strip.size, folder) }
         print("ok: \(theme.name)")
     }
@@ -128,72 +128,7 @@ private func checkSetup() {
     print("ok: setup and removal")
 }
 
-private func checkSnow() {
-    var snow = Snow(cols: 202, rows: 131, land: (0..<202).map { $0 / 8 })
-    let count = snow.flakes.count
-    for _ in 0..<50_000 { // about 80 minutes of snow
-        _ = snow.step()
-        need(snow.flakes.count == count, "flakes were lost")
-        need(snow.flakes.allSatisfy { (0..<snow.cols).contains($0.col) && (snow.land[$0.col]..<snow.rows).contains($0.row) }, "a flake left the sky")
-    }
-    for (w, h) in [(1, 1), (40, 20), (700, 400)] { var s = Snow(cols: w, rows: h, land: Array(repeating: h / 3, count: w)); for _ in 0..<500 { _ = s.step() } }
-}
-
-/// Measures one frame against STYLE.md, so every wallpaper keeps the family look.
-private func checkStyle(_ theme: Theme) {
-    func fail(_ why: String) -> Never { fatalError("\(theme.name) breaks the family style: \(why)") }
-    func light(_ c: [Double]) -> Double { // brightness as the eye sees it, 0 to 1
-        zip(c, [0.2126, 0.7152, 0.0722]).reduce(0) { $0 + pow(($1.0 / 255 + 0.055) / 1.055, 2.4) * $1.1 }
-    }
-    let ground = theme.ground.components!.prefix(3).map { Double($0) * 255 }, ink = theme.ink.components!.prefix(3).map { Double($0) * 255 }
-    if !(18...48).contains(ground.max()!) { fail("the ground must be dark, with its brightest channel from 18 to 48") }
-    let contrast = (light(ink) + 0.05) / (light(ground) + 0.05)
-    if !(2.6...4.2).contains(contrast) { fail(String(format: "dot contrast is %.1f, it must be 2.6 to 4.2", contrast)) }
-
-    let size = CGSize(width: 1710, height: 1107), scale = 2
-    let view = SceneView(theme: theme, size: size, scale: CGFloat(scale))
-    var ticks = 0
-    for moment in [1, 300, 307, 331] { // several moments, so movement between cells shows up too
-        while ticks < moment { view.tick(); ticks += 1 }
-        let shot = picture(view.layer!, size, CGFloat(scale), theme.ground), data = shot.dataProvider!.data! as Data
-        let mascot = view.mascotFrame.insetBy(dx: -1, dy: -1) // the character has its own colors
-        let cols = Int(size.width / cell) + 1
-        var lit = 0, sky = 0, foot = 0, offGrid = 0, offColor = 0
-        var dots: [Int: (sum: Double, peak: Double)] = [:] // light in each cell
-        for y in 0..<shot.height {
-            for x in 0..<shot.width {
-                let i = y * shot.bytesPerRow + x * 4, p = [Double(data[i]), Double(data[i + 1]), Double(data[i + 2])]
-                guard zip(p, ground).contains(where: { abs($0 - $1) > 3 }) else { continue }
-                let at = CGPoint(x: (CGFloat(x) + 0.5) / CGFloat(scale), y: (CGFloat(shot.height - y) - 0.5) / CGFloat(scale))
-                if mascot.contains(at) { continue }
-                // Every dot pixel must be a blend of the ground and the ink. `k` is the share of ink.
-                let k = zip(p, zip(ground, ink)).reduce(0.0) { $0 + ($1.0 - $1.1.0) * ($1.1.1 - $1.1.0) } / zip(ground, ink).reduce(0.0) { $0 + ($1.1 - $1.0) * ($1.1 - $1.0) }
-                lit += 1
-                if k < -0.05 || k > 1.05 || zip(p, zip(ground, ink)).contains(where: { abs($0 - ($1.0 + ($1.1 - $1.0) * k)) > 8 }) { offColor += 1 }
-                if y < shot.height / 2 { sky += 1 } else if y > shot.height * 3 / 4 { foot += 1 }
-                let c = (at.x / cell).rounded(.down), r = (at.y / cell).rounded(.down)
-                if hypot(at.x / cell - c - 0.5, at.y / cell - r - 0.5) * cell > bigDot + 0.6 { offGrid += 1 }
-                let old = dots[Int(r) * cols + Int(c)] ?? (0, 0)
-                dots[Int(r) * cols + Int(c)] = (old.sum + k, max(old.peak, k))
-            }
-        }
-        let all = Double(shot.width * shot.height), light = Double(max(1, lit))
-        if Double(offGrid) / light > 0.01 { fail("\(offGrid * 100 / lit)% of the light is off the \(cell) point grid") }
-        if Double(offColor) / light > 0.01 { fail("\(offColor * 100 / lit)% of the light is not in the ink color") }
-        // Light divided by its peak gives the area of the dot, however faded it is.
-        let sizes = [smallDot, bigDot].map { Double.pi * Double($0 * $0) }
-        let odd = dots.values.filter { d in !sizes.contains { abs(d.sum / d.peak / Double(scale * scale) / $0 - 1) < 0.3 } }.count
-        if Double(odd) / Double(max(1, dots.count)) > 0.02 { fail("\(odd * 100 / dots.count)% of the dots are neither small nor big") }
-        let calm = Double(sky) / (all / 2), weight = Double(foot) / (all / 4)
-        if sky == 0 { fail("the upper half is empty, it needs a few dots") }
-        if calm > 0.016 { fail(String(format: "the upper half is %.1f%% lit, it must stay under 1.6%%", calm * 100)) }
-        if weight < calm * 3 { fail("the weight must sit at the bottom") }
-        if light / all > 0.04 { fail(String(format: "%.1f%% of the screen is lit, it must stay under 4%%", light / all * 100)) }
-        if moment == 331 { print(String(format: "style: %@ contrast %.1f, sky %.2f%% lit, bottom %.2f%% lit, all %.2f%% lit, odd dots %.2f%%", theme.name, contrast, calm * 100, weight * 100, light / all * 100, Double(odd) / Double(dots.count) * 100)) }
-    }
-}
-
-/// The same for the vivid style: square pixels, a limited set of colors, and one thing that moves a little.
+/// Measures the picture against STYLE.md: square pixels, a limited set of colors, and one thing that moves a little.
 private func checkVivid(_ theme: Theme) {
     func fail(_ why: String) -> Never { fatalError("\(theme.name) breaks the vivid style: \(why)") }
     let size = CGSize(width: 1710, height: 1107), side = 3, view = SceneView(theme: theme, size: size, scale: 1)

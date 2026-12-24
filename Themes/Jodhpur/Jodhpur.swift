@@ -4,11 +4,8 @@ let jodhpur = Theme(
     id: "rajasthan-noon", name: "Jodhpur Vivid", icon: "building.2",
     mood: "Lamps come on in the blue city below the fort",
     ground: rgb(16, 26, 42),
-    ink: rgb(122, 166, 196),
-    animation: { Cycle(BlueCity($0.size).l.p, BlueCity.water) },
-    mascot: nil,
-    bar: kiteOnTheRoof,
-    vivid: true)
+    animation: { Cycle(BlueCity($0).l.p, BlueCity.water) },
+    bar: kiteOnTheRoof)
 
 /// The blue city of Jodhpur after sunset, from the wall of its fort. Only the lake moves.
 private struct BlueCity {

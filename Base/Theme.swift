@@ -8,26 +8,8 @@ struct Theme {
     let icon: String            // SF Symbol shown in the menu bar
     let mood: String            // one short line shown under the name
     let ground: CGColor         // the background
-    let ink: CGColor            // the only color dots may have; not used by a vivid one
-    let animation: (Stage) -> Moving
-    let mascot: Mascot?
+    let animation: (CGSize) -> Moving
     let bar: (CGSize, CGFloat) -> Burst // size of the free strip, pixels per point
-    var vivid = false           // many colors in square pixels, instead of dots in one ink
-
-    func stage(_ size: CGSize, scale: CGFloat, dock: CGFloat = 0) -> Stage {
-        Stage(size: size, scale: scale, dock: dock, ground: ground, dots: Dots(ink, scale))
-    }
-}
-
-/// The space a scene has to fill, in points. Rows count up from the bottom.
-struct Stage {
-    let size: CGSize, scale: CGFloat
-    let dock: CGFloat           // height hidden behind the Dock
-    let ground: CGColor, dots: Dots
-    var cols: Int { Int((size.width / cell).rounded(.up)) }
-    var rows: Int { Int((size.height / cell).rounded(.up)) }
-    /// Grid column the character stands on.
-    var stand: Int { min(cols - 1, max(2, cols * 81 / 100)) }
 }
 
 /// Anything that moves. `tick` runs ten times a second while the scene is visible, so slide layers in it and never redraw.
@@ -36,14 +18,11 @@ protocol Moving: AnyObject {
     func tick()
     /// Ticks from one change to the next. The timer wakes the Mac only that often.
     var pace: Int { get }
-    /// Height the character stands at. It may change from tick to tick.
-    var ground: CGFloat { get }
     /// True when everything on screen is where it should be. Used by --check.
     var inStep: Bool { get }
 }
 
 extension Moving {
-    var ground: CGFloat { 0 }
     var pace: Int { 1 }
     var inStep: Bool { true }
 }
@@ -56,9 +35,12 @@ enum Choice {
 
     static var isMade: Bool { FileManager.default.fileExists(atPath: folder.appendingPathComponent("theme").path) }
 
+    /// Wallpapers removed in 1.4, and what their users see now.
+    static let heir = ["first-snow": "blue-hour", "amazon-canopy-rain": "amazon-after-rain", "rain-rooftops": "park-street"]
+
     static var theme: Theme {
         let id = try? String(contentsOf: folder.appendingPathComponent("theme"), encoding: .utf8)
-        return themes.first { $0.id == id } ?? themes[0]
+        return themes.first { $0.id == id.map { heir[$0] ?? $0 } } ?? themes[0]
     }
 
     /// The notch board is on until someone switches it off.

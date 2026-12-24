@@ -4,11 +4,8 @@ let desert = Theme(
     id: "desert-dunes", name: "Desert Vivid", icon: "moon.stars",
     mood: "Wind over the great dunes at eight in the evening",
     ground: rgb(16, 19, 29),
-    ink: rgb(205, 176, 132),
-    animation: { Cycle(Dunes($0.size).l.p) },
-    mascot: nil,
-    bar: stubbornCamel,
-    vivid: true)
+    animation: { Cycle(Dunes($0).l.p) },
+    bar: stubbornCamel)
 
 /// The great sand sea of Arabia an hour after sunset, seen from the crest of a high dune. Only the blown sand moves.
 private struct Dunes {

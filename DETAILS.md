@@ -42,7 +42,7 @@ This also runs the checks and starts the app. These only test or package it:
 
 ## Add a wallpaper
 
-Copy `Themes/AmazonVanilla/` for dots or `Themes/AmazonVivid/` for a painted scene, change it, and add it to `Themes/All.swift`. Fill in the layers and the card in [STYLE.md](STYLE.md) before you draw. The checks tell you which rule a wallpaper breaks. With Claude Code you can also just ask for one in this folder.
+Copy `Themes/AmazonVivid/`, change it, and add it to `Themes/All.swift`. Fill in the layers and the card in [STYLE.md](STYLE.md) before you draw. The checks tell you which rule a wallpaper breaks. With Claude Code you can also just ask for one in this folder.
 
 ## What it changes on a Mac
 
@@ -83,6 +83,6 @@ If you build your own copy, make your own key with `Share/Key.swift` and change 
 
 ## Measured
 
-The table in the README shows version 1.3, measured on 25 Dec 2026 on a MacBook Air M4. All eight wallpapers ran at once for 20 seconds, three times, with the notch board on and the memory setting of the installed app. Each number is the middle one of the three. The numbers cover Quietscape itself. The screen and the system's own drawing are not included.
+The table in the README shows version 1.4, measured on 25 Dec 2026 on a MacBook Air M4. All six wallpapers ran at once for 12 seconds, three times, with the notch board on and the memory setting of the installed app. Each number is the middle one of the three. The numbers cover Quietscape itself. The screen and the system's own drawing are not included.
 
-The top bar scenes and an open notch board use more for a few seconds. Snow Vanilla in daily use took 0.45 to 0.52% of one core, 0.5 to 0.8 mW and 14 to 21 MB. Copied pictures take up to 10 MB more.
+The top bar scenes and an open notch board use more for a few seconds. Copied pictures take up to 10 MB more.
