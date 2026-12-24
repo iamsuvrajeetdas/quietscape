@@ -83,15 +83,6 @@ If you build your own copy, make your own key with `Share/Key.swift` and change 
 
 ## Measured
 
-On 25 Dec 2026, on a MacBook Air M4, twice for 20 seconds with 12 copies running at once. The screen and the system's own drawing are not included.
+The table in the README shows version 1.3, measured on 25 Dec 2026 on a MacBook Air M4. All eight wallpapers ran at once for 20 seconds, three times, with the notch board on and the memory setting of the installed app. Each number is the middle one of the three. The numbers cover Quietscape itself. The screen and the system's own drawing are not included.
 
-| | Energy | One CPU core | Memory |
-|---|---|---|---|
-| Dotted wallpapers | 0.6 to 0.8 mW | 0.3% | 12 to 13 MB |
-| Painted wallpapers | 0.2 to 0.3 mW | 0.1 to 0.2% | 14 to 25 MB |
-| Rice Terraces Vivid, version 1.1 | 0.3 mW | 0.1% | 19 to 20 MB |
-| Rice Terraces Vivid with the notch board, now | 0.3 mW | 0.1 to 0.2% | 16 MB |
-
-The first two rows are without the notch board and without the memory setting that the installed app uses. Copied pictures take up to 10 MB more.
-
-The installed app, with Snow Vanilla and the notch board in daily use, took 0.5 to 0.8 mW, 0.45 to 0.52% of one core and 14 to 21 MB.
+The top bar scenes and an open notch board use more for a few seconds. Snow Vanilla in daily use took 0.45 to 0.52% of one core, 0.5 to 0.8 mW and 14 to 21 MB. Copied pictures take up to 10 MB more.

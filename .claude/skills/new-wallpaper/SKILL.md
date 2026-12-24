@@ -50,4 +50,4 @@ For both:
 2. Run `./install.sh --check <folder>`. It saves pictures and installs nothing. Look at the picture next to the model of its style, and at the moving top bar. Would someone say the same person made both? Fix what looks wrong.
 3. Pick the wallpaper and measure for 30 seconds with `proc_pid_rusage`. Limits: 1% of one core, about 8 million instructions a second between top bar scenes, 15 MB of memory before the window is first opened, or 20 MB for a vivid one.
 4. Show the picture and the moving top bar.
-5. Add a column to the card in `STYLE.md` (a vivid one has its own card there). `./install.sh --dmg` draws the picture in `README.md` again. A vanilla one also needs its best part in `parts` in `Share/Pictures.swift`.
+5. Add a column to the card in `STYLE.md` (a vivid one has its own card there). Add a row with the measured numbers to the table in `README.md`. `./install.sh --dmg` draws the picture in `README.md` again. A vanilla one also needs its best part in `parts` in `Share/Pictures.swift`.
