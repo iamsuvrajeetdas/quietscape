@@ -167,7 +167,22 @@ makeBack("\(place)/back@2x.png", 2)
 // The board with made-up copies.
 let words = ["Can we move the call to 4 pm? I have the numbers ready by then.", "https://github.com/iamsuvrajeetdas/quietscape", "Milk, eggs, coffee", "The train leaves at 9:40 from platform 3", "Thank you, see you on Friday"]
 let shots = [riceTerraces, desert, jodhpur, amazonVivid, snowVivid].map { scene($0, CGSize(width: 1710, height: 1069), 1) }
-for n in 1...5 { save(draw(guide.width, guide.height, 3) { drawStep(n, $0, [shots[0], shots[4], shots[2], shots[3]]) }, "Share/step\(n).png") }
+for n in 1...5 {
+    save(draw(guide.width, guide.height, 3) { c in
+        drawStep(n, c, [shots[0], shots[4], shots[2], shots[3]])
+        c.setFillColor(ring.cgColor); c.fillEllipse(in: CGRect(x: 6, y: 146, width: 28, height: 28))
+        let s = NSAttributedString(string: "\(n)", attributes: [.font: NSFont.systemFont(ofSize: 17, weight: .bold), .foregroundColor: NSColor.white]), size = s.size()
+        s.draw(at: CGPoint(x: 20 - size.width / 2, y: 160 - size.height / 2))
+    }, "Share/step\(n).png")
+}
+// The banner of the README: Jodhpur with the name in its evening sky.
+save(draw(1710, 640, 1) { c in
+    c.interpolationQuality = .none
+    c.draw(shots[2].cropping(to: CGRect(x: 0, y: 0, width: 1710, height: 640))!, in: CGRect(x: 0, y: 0, width: 1710, height: 640))
+    let s = NSAttributedString(string: "Quietscape", attributes: [.font: NSFont.systemFont(ofSize: 104, weight: .bold), .foregroundColor: NSColor.white])
+    c.setShadow(offset: CGSize(width: 0, height: -3), blur: 18, color: CGColor(gray: 0, alpha: 0.55))
+    s.draw(at: CGPoint(x: (1710 - s.size().width) / 2, y: 505))
+}, "\(place)/banner.png")
 save(Pen.picture(Board.size, scale: 2) { pen in
     func at(_ r: CGRect, _ paint: () -> Void) { pen.g.saveGState(); pen.g.translateBy(x: r.minX, y: r.minY); pen.g.clip(to: CGRect(origin: .zero, size: r.size)); paint(); pen.g.restoreGState() }
     pen.board(pictures: .init(first: 0, count: 5, note: ""), texts: .init(first: 0, count: 5, note: ""))
