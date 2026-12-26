@@ -15,7 +15,7 @@ if [ "$1" = --release ]; then
     grep -q 'static let key = ""' Base/Update.swift && { echo "There is no update key yet, see Share/Key.swift. Nothing was published."; exit 1; }
 fi
 id=io.github.iamsuvrajeetdas.quietscape
-version=1.4.1
+version=1.5
 if [ "$1" = --release ] && git rev-parse -q --verify "refs/tags/v$version" >/dev/null; then echo "Version $version is out already. Raise the number in install.sh. Nothing was published."; exit 1; fi
 rm -rf build
 trap 'rm -rf build' EXIT # nothing is left behind
