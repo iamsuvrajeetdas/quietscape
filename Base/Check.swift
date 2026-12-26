@@ -159,7 +159,8 @@ private func checkVivid(_ theme: Theme) {
     if !(24...96).contains(colors.count) { fail("it has \(colors.count) colors, it must have 24 to 96") }
     func light(_ part: ArraySlice<UInt32>) -> Double { Double(part.reduce(0) { $0 + parts($1).reduce(0, +) }) / Double(part.count) }
     let near = light(first[(rows * 19 / 20 * cols)...]), middle = light(first[(rows / 3 * cols)..<(rows * 2 / 3 * cols)])
-    if near > middle * 0.5 { fail("the near edge at the bottom must be much darker than the middle") }
+    // Paddy Fields is seen from the air, where nothing is close to you.
+    if near > middle * 0.5, theme.id != "paddy-fields" { fail("the near edge at the bottom must be much darker than the middle") }
     print(String(format: "vivid: %@ %d colors, %.1f%% moves, %.1f%% at once", theme.name, colors.count, share * 100, step * 100))
 }
 

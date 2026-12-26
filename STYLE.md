@@ -10,7 +10,7 @@ A quiet night, seen from far away. Very little moves, and it moves slowly. The t
 
 ## The view
 
-You stand in a high place and look down, as from the tree in the Amazon. This is the first thing to decide. Only when the sky is the subject do you look up, as in Park Street.
+You stand in a high place and look down, as from the tree in the Amazon. This is the first thing to decide. Only when the sky is the subject do you look up, as in Park Street. Only when the ground is one large pattern do you look straight down, as in Paddy Fields.
 
 - Choose a real spot to stand: a tree, a peak, the wall of a fort, the crest of a dune. Show its edge close to you.
 - The horizon sits in the upper quarter of the picture, or above it when the ground is the subject.
@@ -28,6 +28,7 @@ You stand in a high place and look down, as from the tree in the Amazon. This is
 | Desert Vivid | 245 m up, on the crest of a dune | 18 degrees | 17 degrees to the right | 84% |
 | Rice Terraces Vivid | 210 m up, at the edge of the valley | 29 degrees | No | Above the picture |
 | Park Street Vivid | On the road | 38 degrees up | No | Below the picture |
+| Paddy Fields Vivid | In the air, 130 m up | 90 degrees | 7 degrees | None |
 
 Between 15 and 30 degrees is the range that worked. A slight turn makes the long line run across the picture instead of straight away from you.
 
@@ -41,7 +42,7 @@ A painted scene in square pixels, such as a coast, a forest or a village, at one
 | Colors | Each material has its own list of 3 to 13 shades. Two neighbors are mixed in a fixed pattern of pixels, never blended. 24 to 96 colors in total. |
 | Light | One light source, with a glowing sky. Shadows turn blue or violet, never gray. |
 | Depth | Far things are pale and take the color of the sky. Near things are dark and rich. |
-| Frame | Something dark and close at the edges, such as leaves, rock or a cave mouth. It shows where you are. |
+| Frame | Something dark and close at the edges, such as leaves, rock or a cave mouth. It shows where you are. Paddy Fields has none, because nothing is close to you in the air. |
 | Landmark | One small thing to find, such as a hut with lit windows. |
 | Motion | One material moves by color cycling: 1 to 25% of the picture, less than a third of that part at once, and one shade at a time. |
 | Top bar | A line drawing in chalk white, 1.5 points thick, with the raspberry accent and one more color in small places. It plays for 5 to 8 seconds out of every 30. |
@@ -56,6 +57,7 @@ Old games moved water without redrawing it. Each pixel stores a number instead o
 - **Each pixel starts at its own place in the cycle.** Waves come from where those places are, so they are part of the drawing. If all pixels start together, the whole surface blinks.
 - **Mix only neighboring shades** in something that moves.
 - It suits water, rain, snow, fire, smoke, fog and northern lights. It cannot move an object across the screen.
+- **Wind over a large field** needs few moving pixels. In Paddy Fields only small tufts change, each to a lighter shade of its own field, and the still rice between them carries the wave.
 
 `Style/Vivid.swift` does this. It makes the ten steps once, only for the rectangle that moves. Measured on 24 Dec 2026 on a MacBook Air M4, with the same water in every test:
 
@@ -99,21 +101,29 @@ The sky is then the middle of the picture, and the layers move:
 - Keep the moon free. Only one wire crosses it, and the white owl sits beside it, because white on white disappears.
 - Give each kind of light its own shape. A string is a row of dots, a sign is an unbroken line with dots inside.
 
+### When you look straight down
+
+There is no sky, horizon, far or near layer. The pattern of the ground takes their place, as in Paddy Fields:
+
+- **Ground:** large plain shapes with thin lines between them, turned a little and never ruler-straight.
+- **Moving part:** wind that crosses the lines, so the whole picture belongs together.
+- **Small find:** the only thing in its color, in the middle, with a line that leads to it. It may be up to twice its real size, or nobody can tell what it is.
+
 ## What makes each one different
 
 Fill in this card first. It is the whole design.
 
-| Question | Snow Vivid | Amazon Vivid | Rice Terraces Vivid | Jodhpur Vivid | Desert Vivid | Park Street Vivid |
-|---|---|---|---|---|---|---|
-| Mood, in one line | Evening snow over Bir, seen from Billing | The rain has just stopped, and the forest steams | Evening light on a valley of flooded fields | Lamps come on in the blue city below the fort | Wind over the great dunes at eight in the evening | Christmas lights and the biggest moon of the year |
-| Where do you stand? | On the side of the peak above the valley | In the top of a tall tree | At the top edge of the valley, looking steeply down | On the wall of the fort, next to an old cannon | On the crest of a high dune | On Park Street in Kolkata, looking up |
-| Time of day | Evening, with a thin warm strip behind the hills | Daylight, with a pale gap in the sky over the river | Evening after rain, almost without sky | Just after sunset | Eight in the evening, with stars, a young moon and the last glow | 11 at night, under a full moon |
-| Shades | Sky 11, snow 9, 7 and 5 from near to far, flakes 8, needles 4, 3 and 3, walls 4, glow 4, water 3, red 3, gold 3, lamps 3, five flag colors | Sky 11, river 10, clouds 6, leaves 8, 7, 6, 5 and 4 from near to far, wood 5, front frame 6, roof 4, lamps 3 | Sky 11, water 10, grass 8, 6 and 5 from near to far, front frame 6, ripe rice 5, roofs 5, lamps 3 | Sky 11, blue walls 7, far walls 5, stone 7, water 7, front frame 6, white walls 5, far palace 5, lamps 3 | Sky 10, sand 10, blown sand 8, far dunes 5, tents and camels 4, lamps 3, stars 3 | Sky 10, warm glow 7, clouds 6, moon 6, leaves 8, lit leaves 4, front frame 5, bulbs 3 for each of four colors |
-| Which material moves? | The snow. Flakes pass still pixels, a few at each step | The river | The water in the fields | The lake | The blown sand. Wisps pass still pixels, always to the right | The lights. Each one breathes within its own color, and the light runs along the string |
-| What frames it? | Firs on both sides, a dark slope below | The big leaves of your own tree in both corners | Banana leaves in the corners, dark grass below | The dark wall of the fort | The dark crest at your feet | Street trees on both sides, dark leaves below |
-| What is the small thing to find? | A monastery with a golden roof | One house on stilts with its lamp on | A village on a round hill, with its lamps on | A clock tower, and a palace on the far hill | Two tents, a fire and three camels | A white owl on a wire next to the moon |
-| What is the character doing? | No character | No character | No character | No character | No character | No character |
-| What is the joke in the top bar? | A snowman sneezes off his nose, and the next time his hat | A toucan steals a sloth's berry, and brings one back the next time | A frog misses a firefly, and the firefly sits on its head | A gust lifts a kite flyer off the roof, and the next time a crow sits down on the string | A man pulls a stubborn camel and falls, and the next time it takes his turban | The lights go out when a man jumps for joy, and the next time they only come on behind his back |
+| Question | Snow Vivid | Amazon Vivid | Rice Terraces Vivid | Jodhpur Vivid | Desert Vivid | Park Street Vivid | Paddy Fields Vivid |
+|---|---|---|---|---|---|---|---|
+| Mood, in one line | Evening snow over Bir, seen from Billing | The rain has just stopped, and the forest steams | Evening light on a valley of flooded fields | Lamps come on in the blue city below the fort | Wind over the great dunes at eight in the evening | Christmas lights and the biggest moon of the year | Wind over the rice, and one small tiger |
+| Where do you stand? | On the side of the peak above the valley | In the top of a tall tree | At the top edge of the valley, looking steeply down | On the wall of the fort, next to an old cannon | On the crest of a high dune | On Park Street in Kolkata, looking up | In the air above the fields, looking straight down |
+| Time of day | Evening, with a thin warm strip behind the hills | Daylight, with a pale gap in the sky over the river | Evening after rain, almost without sky | Just after sunset | Eight in the evening, with stars, a young moon and the last glow | 11 at night, under a full moon | Soft daylight, a third as bright as white |
+| Shades | Sky 11, snow 9, 7 and 5 from near to far, flakes 8, needles 4, 3 and 3, walls 4, glow 4, water 3, red 3, gold 3, lamps 3, five flag colors | Sky 11, river 10, clouds 6, leaves 8, 7, 6, 5 and 4 from near to far, wood 5, front frame 6, roof 4, lamps 3 | Sky 11, water 10, grass 8, 6 and 5 from near to far, front frame 6, ripe rice 5, roofs 5, lamps 3 | Sky 11, blue walls 7, far walls 5, stone 7, water 7, front frame 6, white walls 5, far palace 5, lamps 3 | Sky 10, sand 10, blown sand 8, far dunes 5, tents and camels 4, lamps 3, stars 3 | Sky 10, warm glow 7, clouds 6, moon 6, leaves 8, lit leaves 4, front frame 5, bulbs 3 for each of four colors | Five crops with 6 each, water 6, earth 5, tiger 6 |
+| Which material moves? | The snow. Flakes pass still pixels, a few at each step | The river | The water in the fields | The lake | The blown sand. Wisps pass still pixels, always to the right | The lights. Each one breathes within its own color, and the light runs along the string | The rice. Waves of wind cross all fields |
+| What frames it? | Firs on both sides, a dark slope below | The big leaves of your own tree in both corners | Banana leaves in the corners, dark grass below | The dark wall of the fort | The dark crest at your feet | Street trees on both sides, dark leaves below | Nothing, the fields run on |
+| What is the small thing to find? | A monastery with a golden roof | One house on stilts with its lamp on | A village on a round hill, with its lamps on | A clock tower, and a palace on the far hill | Two tents, a fire and three camels | A white owl on a wire next to the moon | A tiger, with the trail it left in the rice |
+| What is the character doing? | No character | No character | No character | No character | No character | No character | No character |
+| What is the joke in the top bar? | A snowman sneezes off his nose, and the next time his hat | A toucan steals a sloth's berry, and brings one back the next time | A frog misses a firefly, and the firefly sits on its head | A gust lifts a kite flyer off the roof, and the next time a crow sits down on the string | A man pulls a stubborn camel and falls, and the next time it takes his turban | The lights go out when a man jumps for joy, and the next time they only come on behind his back | A farmer pulls a weed that is the tail of a tiger, and the next time the tail borrows his hat |
 
 ## From an idea to a card
 

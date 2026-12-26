@@ -106,6 +106,6 @@ If you build your own copy, make your own key with `Share/Key.swift` and change 
 
 ## Measured
 
-The table in the README shows version 1.4, measured on 25 Dec 2026 on a MacBook Air M4. All six wallpapers ran at once for 12 seconds, three times, with the notch board on and the memory setting of the installed app. Each number is the middle one of the three. The numbers cover Quietscape itself. The screen and the system's own drawing are not included.
+The table in the README shows version 1.5, measured on 26 Dec 2026 on a MacBook Air M4. All seven wallpapers ran at once for 12 seconds, three times, with the notch board on and the memory setting of the installed app. Each number is the middle one of the three. The numbers cover Quietscape itself. The screen and the system's own drawing are not included.
 
 The top bar scenes and an open notch board use more for a few seconds. Copied pictures take up to 10 MB more.
