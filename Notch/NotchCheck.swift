@@ -209,6 +209,7 @@ private func checkPictures(savingTo folder: URL?) throws {
 }
 
 func checkNotch(savingTo folder: URL?) {
+    setbuf(stdout, nil) // or a failed check would take its own message along
     checkKinds(); checkWebText(); checkShelf(); checkPlace(); checkRim()
     do { try checkScreenshots(); try checkPictures(savingTo: folder) } catch { failed += 1; print("FAILED with an error: \(error)") }
     if failed > 0 { fatalError("\(failed) of \(passed + failed) notch checks failed") }
