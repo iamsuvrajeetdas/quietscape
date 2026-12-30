@@ -4,6 +4,7 @@ let snowVivid = Theme(
     id: "blue-hour", name: "Snow Vivid", icon: "snowflake",
     mood: "Evening snow over Bir, seen from Billing",
     ground: rgb(12, 24, 40),
+    rim: [0x3f7fd6, 0x7fb2f2, 0xb08cf0, 0x5f7fe6],
     animation: { Cycle(Billing($0).l.p) },
     bar: sneezingSnowman)
 

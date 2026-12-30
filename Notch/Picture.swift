@@ -11,9 +11,9 @@ enum Picture {
         }
     }
 
-    /// Fills `Board.inner` at twice its size, for a sharp screen. What does not fit is cut off on both sides.
+    /// Fills a card at twice its size, for a sharp screen. What does not fit is cut off on both sides.
     static func small(_ c: Shelf.Content) -> CGImage? {
-        let w = Int(Board.inner.width) * 2, h = Int(Board.inner.height) * 2
+        let w = Int(Board.cards[0].width) * 2, h = Int(Board.cards[0].height) * 2
         let options: [CFString: Any] = [kCGImageSourceCreateThumbnailFromImageAlways: true, kCGImageSourceCreateThumbnailWithTransform: true,
                                         kCGImageSourceThumbnailMaxPixelSize: 480, kCGImageSourceShouldCache: false]
         guard let s = source(c), let i = CGImageSourceCreateThumbnailAtIndex(s, 0, options as CFDictionary),

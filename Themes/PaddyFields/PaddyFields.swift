@@ -4,6 +4,7 @@ let paddyFields = Theme(
     id: "paddy-fields", name: "Paddy Fields Vivid", icon: "square.grid.2x2",
     mood: "Wind over the rice, and one small tiger",
     ground: rgb(38, 76, 47),
+    rim: [0x5fb85a, 0xb4dc60, 0xe6cf5a, 0x8cc860, 0x3fa080],
     animation: { Cycle(Paddies($0).p) },
     bar: tigerInTheRice)
 

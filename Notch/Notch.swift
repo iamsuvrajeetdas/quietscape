@@ -59,7 +59,7 @@ final class Panel: NSPanel {
 
     init() {
         super.init(contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
-        level = .statusBar
+        level = .init(NSWindow.Level.statusBar.rawValue + 1) // over the shape of the notch
         collectionBehavior = [.canJoinAllSpaces, .stationary, .ignoresCycle, .fullScreenNone] // the last one keeps it out of full screen apps
         backgroundColor = .clear
         isOpaque = false
@@ -76,21 +76,26 @@ final class Panel: NSPanel {
 /// The board behind the notch: what was copied or captured last. `hide` is what its right click menu does.
 final class Notch: NSObject {
     var hide: () -> Void = {}
-    /// `sensor` lies exactly on the notch and feels the mouse. `board` hangs below the menu bar. So nothing can ever catch a click that is meant for the menu bar.
-    let sensor = Panel(), board = Panel()
-    let pictures = Board.pictures.map { Surface(frame: $0) }, texts = Board.texts.map { Surface(frame: $0) }, cub = Surface(frame: Board.cub)
+    /// `rim` draws the shape and its light, and never takes a click. `sensor` lies exactly on the notch and feels the mouse. `board` holds the cards and is only there while it is open.
+    /// So a closed board can never catch a click that is meant for the menu bar.
+    let rim = Rim(), sensor = Panel(), board = Panel()
+    let cards = Board.cards.map { Surface(frame: $0) }
     // The live test uses its own mouse, clipboard and folder.
     var mouse = { NSEvent.mouseLocation }, pasteboard = NSPasteboard.general, folder = { Screenshots.folder }
 
     private(set) var place: Place?, isOpen = false, shelf = Shelf(), shots: [Shelf.Item] = [], blocked = false
-    private var small: [String: (image: CGImage, changed: Date?)] = [:], watch: Timer?, settle: Timer?, clock: Timer?, tail = 0
-    private var firstPicture = 0, firstText = 0, rolled: CGFloat = 0
+    private var small: [String: (image: CGImage, changed: Date?)] = [:], watch: Timer?, settle: Timer?, clock: Timer?, quiet: Timer?
+    private var first = 0, rolled: CGFloat = 0
     private var copied: (key: String, until: Date)?
     /// The last change of the clipboard that it has seen, and the last change of the folder.
     private var seen = -1, read: Date?
     /// The mouse has been on the open board. VoiceOver can open it while the mouse is somewhere else.
     private var held = false
     private var isDragging = false, isSearching = false
+    /// Screenshots up to this moment were already announced.
+    private var announced = Date()
+    /// May it look for new screenshots while the board is closed?
+    var mayWatch = { Screenshots.chosen.map(Screenshots.isOpenToAll) ?? false }
     /// The folder has a queue of its own, because reading it waits as long as macOS asks for permission.
     private let folderWork = DispatchQueue(label: "\(Setup.id).folder", qos: .userInitiated, autoreleaseFrequency: .workItem),
                 work = DispatchQueue(label: "\(Setup.id).pictures", qos: .userInitiated, autoreleaseFrequency: .workItem)
@@ -99,6 +104,7 @@ final class Notch: NSObject {
 
     /// `fresh` leaves out what was copied before, while the board was switched off.
     func start(fresh: Bool = false) {
+        announced = Date()
         if fresh { seen = pasteboard.changeCount }
         let menu = NSMenu()
         menu.addItem(withTitle: "Hide Notch Board", action: #selector(hideBoard), keyEquivalent: "").target = self
@@ -106,24 +112,19 @@ final class Notch: NSObject {
             p.surface.menu = menu // right click
             p.surface.crossed = { [weak self] in self?.mouseCrossed() }
         }
-        sensor.surface.paint = { [weak self] pen in if let self, self.isOpen { pen.box(0, 0, self.sensor.frame.width, self.sensor.frame.height, Pen.black) } }
+        rim.crossed = { [weak self] in self?.mouseCrossed() }
         sensor.surface.clicked = { [weak self] _ in
             guard let self else { return }
             if self.isOpen, !self.held { self.close() } else { self.open() } // VoiceOver opened it, so VoiceOver can close it
         }
         sensor.surface.spoken = { "Your copies and screenshots" }
         board.surface.paint = { [weak self] pen in self?.paintBoard(pen) }
-        board.surface.scrolled = { [weak self] e, p in self?.scroll(e, inPictures: p.y < Board.line) }
-        board.surface.clicked = { [weak self] p in
-            if self?.blocked == true, p.y < Board.line { NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_FilesAndFolders")!) }
+        board.surface.scrolled = { [weak self] e, _ in self?.scroll(e) }
+        board.surface.clicked = { [weak self] _ in
+            if self?.blocked == true { NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_FilesAndFolders")!) }
         }
-        cub.paint = { [weak self] pen in pen.cub(tail: self?.tail ?? 0) }
-        board.surface.addSubview(cub)
-        for (i, s) in pictures.enumerated() {
-            prepare(s) { [weak self] in self.flatMap { $0.row.dropFirst($0.firstPicture + i).first } }
-        }
-        for (i, s) in texts.enumerated() {
-            prepare(s) { [weak self] in self.flatMap { $0.shelf.texts.dropFirst($0.firstText + i).first } }
+        for (i, s) in cards.enumerated() {
+            prepare(s) { [weak self] in self.flatMap { $0.row.dropFirst($0.first + i).first } }
         }
 
         NotificationCenter.default.addObserver(self, selector: #selector(findNotch), name: NSApplication.didChangeScreenParametersNotification, object: nil)
@@ -136,8 +137,9 @@ final class Notch: NSObject {
     /// Forgets everything it collected.
     func stop() {
         NotificationCenter.default.removeObserver(self)
-        for t in [watch, settle, clock] { t?.invalidate() }
-        for p in [sensor, board] { p.close() }
+        for t in [watch, settle, clock, quiet] { t?.invalidate() }
+        rim.running = false
+        for p in [rim, sensor, board] { p.close() }
         try? FileManager.default.removeItem(at: Self.outbox)
     }
 
@@ -150,7 +152,7 @@ final class Notch: NSObject {
         s.paint = { [weak self, weak s] pen in
             guard let self, let s, let i = item() else { return }
             let done = self.copied?.key == i.key
-            if case .text(let t) = i.content { pen.line(Shelf.line(t), aimed: s.aimed, copied: done) } else { pen.picture(self.small[i.key]?.image, aimed: s.aimed, copied: done) }
+            if case .text(let t) = i.content { pen.text(Shelf.line(t), aimed: s.aimed, copied: done) } else { pen.picture(self.small[i.key]?.image, aimed: s.aimed, copied: done) }
         }
         s.clicked = { [weak self] _ in if let i = item() { self?.copy(i) } }
         s.carried = { [weak self] in item().flatMap { self?.carry($0) } }
@@ -170,10 +172,11 @@ final class Notch: NSObject {
 
     // MARK: Collecting
 
-    private var row: [Shelf.Item] { shelf.pictures(and: shots) }
+    private var row: [Shelf.Item] { shelf.row(and: shots) }
 
     /// Looks for a new copy. macOS has no message for that, only a number that goes up.
     func poll() {
+        if place != nil, !isOpen, mayWatch(), folderMoved { findPictures() } // a new screenshot is announced, even while it is closed
         guard place != nil, pasteboard.changeCount != seen else { return } // without a notch it collects nothing
         seen = pasteboard.changeCount
         let types = (pasteboard.types ?? []).map(\.rawValue), now = Date()
@@ -227,6 +230,7 @@ final class Notch: NSObject {
                 self.isSearching = false
                 gone.forEach { self.shelf.forget($0) }
                 let blocked = (try? found.get()) == nil
+                defer { self.announce() }
                 if gone.isEmpty, shots == self.shots, blocked == self.blocked, small.mapValues(\.changed) == self.small.mapValues(\.changed) { return }
                 (self.shots, self.blocked, self.small) = (shots, blocked, small)
                 self.redraw()
@@ -234,12 +238,25 @@ final class Notch: NSObject {
         }
     }
 
+    /// Says for a moment that a new screenshot was saved.
+    private func announce() {
+        guard let new = shots.first, new.date > announced, let picture = small[new.key]?.image, case .file(let f) = new.content else { return }
+        announced = Date()
+        if isOpen || !mayWatch() { return }
+        rim.say("Saved in \(f.deletingLastPathComponent().lastPathComponent)", picture)
+        quiet?.invalidate()
+        quiet = .scheduledTimer(withTimeInterval: 2.4, repeats: false) { [weak self] _ in if self?.isOpen == false { self?.rim.show(.closed) } }
+    }
+
     private var folderChange: Date? { (try? FileManager.default.attributesOfItem(atPath: folder().path))?[.modificationDate] as? Date }
 
     /// Reading a full Desktop every second would cost ten times as much. macOS marks a new screenshot a moment after saving it, so it looks again for 5 seconds.
-    private var isStale: Bool {
+    private var folderMoved: Bool {
         let change = folderChange
-        return blocked || change != read || Date() < (change ?? .distantPast) + 5 || row.contains { small[$0.key] == nil }
+        return change != read || Date() < (change ?? .distantPast) + 5
+    }
+    private var isStale: Bool {
+        blocked || folderMoved || shelf.pictures(and: shots).contains { small[$0.key] == nil }
     }
 
     // MARK: Handing out
@@ -264,7 +281,7 @@ final class Notch: NSObject {
         redraw()
     }
 
-    private func carry(_ i: Shelf.Item) -> NSPasteboardWriting? {
+    func carry(_ i: Shelf.Item) -> NSPasteboardWriting? {
         switch i.content {
         case .text(let t): return t as NSString
         case .file(let f): return f as NSURL
@@ -283,7 +300,10 @@ final class Notch: NSObject {
             Place(screen: s.frame, bar: max(s.safeAreaInsets.top.rounded(.up), s.frame.maxY - s.visibleFrame.maxY), left: s.auxiliaryTopLeftArea, right: s.auxiliaryTopRightArea)
         }.first
         close()
-        guard let place else { return sensor.orderOut(nil) }
+        guard let place else { rim.orderOut(nil); return sensor.orderOut(nil) }
+        rim.place(place)
+        if isOpen { rim.show(.open, animated: false) } // it stays open during a drag
+        rim.orderFrontRegardless()
         // Whole points inside the notch, so it never lies on the menu bar.
         let n = place.notch, x = n.minX.rounded(.up)
         sensor.setFrame(CGRect(x: x, y: n.minY, width: n.maxX.rounded(.down) - x, height: n.height), display: true)
@@ -291,12 +311,12 @@ final class Notch: NSObject {
         board.setFrame(place.board(Board.size), display: false)
     }
 
-    /// Is the mouse on the notch, or on the board if it shows?
+    /// Is the mouse at the notch, or on the board if it shows?
     private var mouseInside: Bool {
-        var notch = sensor.frame
-        notch.size.height += 10 // a mouse pushed against the top of the screen is on the edge, not inside
-        let m = mouse()
-        return place != nil && (notch.contains(m) || (isOpen && board.frame.contains(m)))
+        guard let place else { return false }
+        var here = isOpen ? board.frame : place.near
+        here.size.height += 10 // a mouse pushed against the top of the screen is on the edge, not inside
+        return here.contains(mouse())
     }
 
     /// Waits a moment, so nothing opens when the mouse only crosses the notch, and nothing closes between the notch and the board.
@@ -315,53 +335,55 @@ final class Notch: NSObject {
         poll()
         findPictures()
         redraw()
+        rim.show(.open)
+        board.alphaValue = 0
         board.orderFrontRegardless()
+        NSAnimationContext.runAnimationGroup { c in // the cards come once the shape is there
+            c.duration = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion ? 0 : 0.35
+            c.timingFunction = CAMediaTimingFunction(name: .easeIn)
+            board.animator().alphaValue = 1
+        }
         clock = .scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in self?.tick() }
     }
 
     private func close() {
         if !isOpen || isDragging { return }
-        (isOpen, held, firstPicture, firstText, copied) = (false, false, 0, 0, nil)
-        for s in pictures + texts { s.aimed = false }
+        (isOpen, held, first, copied) = (false, false, 0, nil)
+        for s in cards { s.aimed = false }
         clock?.invalidate()
         board.orderOut(nil)
-        sensor.surface.needsDisplay = true
+        rim.show(.closed)
     }
 
     /// Once a second while the board is open.
     private func tick() {
         // In case macOS never said that the mouse left.
         if mouseInside { held = true } else if held { return close() }
-        if !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion, !ProcessInfo.processInfo.isLowPowerModeEnabled { tail += 1; cub.needsDisplay = true }
         if isStale { findPictures() }
         if let c = copied, Date() > c.until { copied = nil; redraw() }
     }
 
-    /// Two fingers or the wheel move one part by one picture or one text at a time.
-    private func scroll(_ e: NSEvent, inPictures: Bool) {
+    /// Two fingers or the wheel move the row by one card at a time.
+    private func scroll(_ e: NSEvent) {
         if e.phase == .began { rolled = 0 }
-        let step: CGFloat = e.hasPreciseScrollingDeltas ? (inPictures ? 60 : 27) : 1
-        rolled -= inPictures && abs(e.scrollingDeltaX) > abs(e.scrollingDeltaY) ? e.scrollingDeltaX : e.scrollingDeltaY
+        let step: CGFloat = e.hasPreciseScrollingDeltas ? 60 : 1
+        rolled -= abs(e.scrollingDeltaX) > abs(e.scrollingDeltaY) ? e.scrollingDeltaX : e.scrollingDeltaY
         let n = Int(rolled / step)
         if n == 0 { return }
         rolled -= CGFloat(n) * step
-        if inPictures { firstPicture += n } else { firstText += n }
+        first += n
         redraw()
     }
 
     // MARK: Painting
 
     private func redraw() {
-        firstPicture = max(0, min(firstPicture, row.count - pictures.count))
-        firstText = max(0, min(firstText, shelf.texts.count - texts.count))
-        for (i, s) in pictures.enumerated() { s.isHidden = i >= row.count }
-        for (i, s) in texts.enumerated() { s.isHidden = i >= shelf.texts.count }
-        sensor.surface.needsDisplay = true
-        for s in [board.surface] + pictures + texts { s.needsDisplay = true }
+        first = max(0, min(first, row.count - cards.count))
+        for (i, s) in cards.enumerated() { s.isHidden = i >= row.count }
+        for s in [board.surface] + cards { s.needsDisplay = true }
     }
 
     private func paintBoard(_ pen: Pen) {
-        pen.board(pictures: .init(first: firstPicture, count: row.count, note: blocked ? "Click here to let Quietscape see your screenshots." : "Take a screenshot or copy a picture, and it waits here.", blocked: blocked),
-                  texts: .init(first: firstText, count: shelf.texts.count, note: "Copy a text, and it waits here."))
+        pen.board(.init(first: first, count: row.count, note: blocked ? "Click here to let Quietscape see your screenshots." : row.isEmpty ? "Copy something or take a screenshot, and it waits here." : ""))
     }
 }

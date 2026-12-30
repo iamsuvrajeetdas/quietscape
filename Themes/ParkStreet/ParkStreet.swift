@@ -4,6 +4,7 @@ let parkStreet = Theme(
     id: "park-street", name: "Park Street Vivid", icon: "moon.stars",
     mood: "Christmas lights and the biggest moon of the year",
     ground: rgb(11, 16, 38),
+    rim: [0xffb04a, 0xff7a5c, 0xf25fa0, 0x8f6bf5, 0xf25fa0, 0xff7a5c],
     animation: { Cycle(Lights($0).p, Lights.bulbs) },
     bar: lightsBehindHim)
 

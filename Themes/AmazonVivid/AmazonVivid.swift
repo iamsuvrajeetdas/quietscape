@@ -4,6 +4,7 @@ let amazonVivid = Theme(
     id: "amazon-after-rain", name: "Amazon Vivid", icon: "tree",
     mood: "The rain has just stopped, and the forest steams",
     ground: rgb(6, 24, 22),
+    rim: [0x1fa594, 0x5fe0b8, 0xb8e06a, 0x3fb56a],
     animation: { Cycle(Canopy($0).base, Canopy.water) },
     bar: slothAndToucan)
 

@@ -4,6 +4,7 @@ let jodhpur = Theme(
     id: "rajasthan-noon", name: "Jodhpur Vivid", icon: "building.2",
     mood: "Lamps come on in the blue city below the fort",
     ground: rgb(16, 26, 42),
+    rim: [0x3f7fe0, 0x8a7be8, 0xe07a9a, 0xf0a95a, 0xe07a9a, 0x8a7be8],
     animation: { Cycle(BlueCity($0).l.p, BlueCity.water) },
     bar: kiteOnTheRoof)
 

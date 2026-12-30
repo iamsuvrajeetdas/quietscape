@@ -8,6 +8,7 @@ struct Theme {
     let icon: String            // SF Symbol shown in the menu bar
     let mood: String            // one short line shown under the name
     let ground: CGColor         // the background
+    let rim: [Int]              // the light around the notch, colors that blend into each other in this order
     let animation: (CGSize) -> Moving
     let bar: (CGSize, CGFloat) -> Burst // size of the free strip, pixels per point
 }

@@ -181,10 +181,16 @@ save(draw(1710, 640, 1) { c in
     c.setShadow(offset: CGSize(width: 0, height: -3), blur: 18, color: CGColor(gray: 0, alpha: 0.55))
     s.draw(at: CGPoint(x: (1710 - s.size().width) / 2, y: 505))
 }, "\(place)/banner.png")
-save(Pen.picture(Board.size, scale: 2) { pen in
-    func at(_ r: CGRect, _ paint: () -> Void) { pen.g.saveGState(); pen.g.translateBy(x: r.minX, y: r.minY); pen.g.clip(to: CGRect(origin: .zero, size: r.size)); paint(); pen.g.restoreGState() }
-    pen.board(pictures: .init(first: 0, count: 5, note: ""), texts: .init(first: 0, count: 5, note: ""))
-    at(Board.cub) { pen.cub(tail: 0) }
-    for i in 0..<5 { at(Board.pictures[i]) { pen.picture(shots[i], aimed: false, copied: false) } }
-    for i in 0..<5 { at(Board.texts[i]) { pen.line(words[i], aimed: i == 1, copied: false) } }
+save(Pen.picture(CGSize(width: Board.size.width + 24, height: Board.size.height + 12), scale: 2) { pen in
+    let g = pen.g, path = Rim.outline(Board.size, corner: 22, middle: Board.size.width / 2 + 12)
+    g.saveGState(); g.addPath(path); g.setLineWidth(4); g.replacePathWithStrokedPath(); g.clip()
+    g.draw(Rim.blend(jodhpur.rim, CGSize(width: 524, height: 152))!, in: CGRect(x: 0, y: 0, width: 524, height: 152)); g.restoreGState()
+    g.addPath(path); g.setFillColor(CGColor(gray: 0, alpha: 1)); g.fillPath()
+    g.translateBy(x: 12, y: 0)
+    pen.board(.init(first: 0, count: 9))
+    for (i, r) in Board.cards.enumerated() {
+        g.saveGState(); g.translateBy(x: r.minX, y: r.minY)
+        if i % 2 == 0 { pen.picture(shots[i], aimed: false, copied: false) } else { pen.text(words[i], aimed: i == 1, copied: false) }
+        g.restoreGState()
+    }
 }!, "Share/notch.png")

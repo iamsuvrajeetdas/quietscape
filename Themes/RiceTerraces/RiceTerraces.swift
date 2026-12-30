@@ -4,6 +4,7 @@ let riceTerraces = Theme(
     id: "rice-terraces", name: "Rice Terraces Vivid", icon: "mountain.2",
     mood: "Evening light on a valley of flooded fields",
     ground: rgb(12, 24, 28),
+    rim: [0x4fb58a, 0xa6d870, 0xf0c05a, 0x7cc860, 0x3f9fd0],
     animation: { Cycle(Terraces($0).l.p, Terraces.water) },
     bar: frogAndFirefly)
 

@@ -1,20 +1,17 @@
 import AppKit
 
-/// Where everything on the board is, measured from its top left corner.
+/// Where everything on the board is, measured from its top left corner, which is the top of the screen.
 enum Board {
-    static let cols = 154, rows = 91, size = CGSize(width: 462, height: 273)
-    static let pictures = (0..<5).map { CGRect(x: 24 + 84 * $0, y: 30, width: 78, height: 51) }
-    static let texts = (0..<5).map { CGRect(x: 24, y: 123 + 27 * $0, width: 330, height: 27) }
-    /// The picture inside its frame.
-    static let inner = CGRect(x: 3, y: 3, width: 72, height: 45)
-    static let line: CGFloat = 93
-    static let cub = CGRect(x: 366, y: 213, width: 72, height: 57)
+    static let size = CGSize(width: 500, height: 140)
+    static let cards = (0..<5).map { CGRect(x: 20 + 94 * $0, y: 46, width: 84, height: 72) }
+    /// The shape for the message about a new screenshot.
+    static let saved = CGSize(width: 250, height: 88)
 }
 
-/// Draws in blocks. (0, 0) is the top left corner, as in the mockup.
+/// Draws with (0, 0) at the top left corner.
 struct Pen {
     let g: CGContext
-    static let chalk = 0xd6d6d0, soft = 0x8c8c88, frame = 0x5a5a57, edge = 0x2e2e2d, black = 0
+    static let card = 0x1b1b1f
 
     func box(_ x: CGFloat, _ y: CGFloat, _ w: CGFloat, _ h: CGFloat, _ color: Int) {
         g.setFillColor(CGColor(srgbRed: CGFloat(color >> 16) / 255, green: CGFloat(color >> 8 & 255) / 255, blue: CGFloat(color & 255) / 255, alpha: 1))
@@ -34,92 +31,67 @@ struct Pen {
         return g.makeImage()
     }
 
-    // MARK: Letters
+    /// Words can be in any language, so they use the system font. What does not fit ends in dots.
+    private func words(_ s: String, _ r: CGRect, white: CGFloat, size: CGFloat, middle: Bool = false) {
+        let style = NSMutableParagraphStyle()
+        style.alignment = middle ? .center : .natural
+        (s as NSString).draw(with: r, options: [.usesLineFragmentOrigin, .truncatesLastVisibleLine],
+                             attributes: [.font: NSFont.systemFont(ofSize: size), .foregroundColor: NSColor(white: white, alpha: 1), .paragraphStyle: style])
+    }
 
-    /// Each letter is 3 blocks wide and 5 high. One digit is one row, and its bits are the blocks.
-    private static let glyphs: [Character: String] = [
-        "0": "75557", "1": "26227", "2": "71747", "3": "71717", "4": "55711", "5": "74717", "6": "74757", "7": "71111", "8": "75757", "9": "75717", " ": "00000",
-        "C": "34443", "D": "65556", "E": "74647", "F": "74644", "I": "72227", "O": "25552", "P": "65644", "R": "65655", "S": "34216", "T": "72222", "U": "55557", "X": "55255"]
-    private static func width(_ s: String) -> CGFloat { CGFloat(s.count * 4 - 1) * 2 }
-
-    /// `x` is the left end, or the right end with `toLeft`.
-    func text(_ x: CGFloat, _ y: CGFloat, _ s: String, _ color: Int, toLeft: Bool = false) {
-        var x = toLeft ? x - Self.width(s) : x
-        for c in s {
-            for (j, r) in Self.glyphs[c]!.enumerated() { for i in 0..<3 where r.wholeNumberValue! & (4 >> i) != 0 { box(x + CGFloat(i) * 2, y + CGFloat(j) * 2, 2, 2, color) } }
-            x += 8
+    private func image(_ i: CGImage?, in r: CGRect, corner: CGFloat) {
+        g.saveGState()
+        g.addPath(CGPath(roundedRect: r, cornerWidth: corner, cornerHeight: corner, transform: nil))
+        g.clip()
+        box(r.minX, r.minY, r.width, r.height, Pen.card)
+        if let i {
+            let k = max(r.width / CGFloat(i.width), r.height / CGFloat(i.height)), w = CGFloat(i.width) * k, h = CGFloat(i.height) * k
+            g.translateBy(x: 0, y: r.minY + r.maxY); g.scaleBy(x: 1, y: -1) // pictures count from the bottom
+            g.draw(i, in: CGRect(x: r.midX - w / 2, y: r.midY - h / 2, width: w, height: h))
         }
-    }
-
-    /// Words from outside can be in any language, so they use the system font.
-    private func words(_ s: String, _ r: CGRect, white: CGFloat, size: CGFloat = 13) {
-        let cut = NSMutableParagraphStyle()
-        cut.lineBreakMode = .byTruncatingTail
-        (s as NSString).draw(in: r, withAttributes: [.font: NSFont.systemFont(ofSize: size), .foregroundColor: NSColor(white: white, alpha: 1), .paragraphStyle: cut])
-    }
-
-    // MARK: The tiger cub
-
-    private static let cub = ["..oo......", ".osso.....", ".oscoooooo", "..ooooosos", "..ooooooos", ".ssoeeoooo", ".oooeeoooo", ".sooeeoccc", ".sbbooccnn", "..bbcscccc",
-                              "...cccssss", "....cccccc", "....oooccc", "...ssooccc", "...ooooccc", "...ssooocc", "...ooooooo", "..ooosooso", "..occoocco"]
-        .map { $0 + $0.reversed() } // it is the same left and right
-    private static let tails: [[(Int, Int, Character)]] = [
-        [(18, 17, "o"), (19, 17, "s"), (20, 17, "o"), (21, 16, "o"), (22, 15, "s"), (22, 14, "o"), (22, 13, "o"), (23, 12, "s")],
-        [(18, 17, "o"), (19, 17, "s"), (20, 17, "o"), (21, 16, "o"), (22, 15, "s"), (22, 14, "o"), (21, 13, "o"), (20, 12, "s")]]
-    private static let fur: [Character: Int] = ["o": 0xeca33c, "s": 0x3f2716, "c": 0xfaead0, "n": 0xc4605a, "b": 0xf08a72, "e": 0x1e0c08, "E": 0xf5f5ee]
-
-    func cub(tail: Int) {
-        let b = Place.block
-        func put(_ i: Int, _ j: Int, _ q: Character) { if let f = Self.fur[q] { box(CGFloat(i) * b, CGFloat(j) * b, b, b, f) } }
-        for (j, r) in Self.cub.enumerated() { for (i, q) in r.enumerated() { put(i, j, q) } }
-        put(5, 5, "E"); put(15, 5, "E") // the light in its eyes
-        for (i, j, q) in Self.tails[tail % 2] { put(i, j, q) }
+        g.restoreGState()
     }
 
     // MARK: The board and what lies on it
 
-    /// What the board says about one of its two parts.
-    struct Part { let first: Int, count: Int, note: String; var blocked = false }
+    /// What the board says around its cards.
+    struct Row { let first: Int, count: Int; var note = "" }
 
-    func board(pictures: Part, texts: Part) {
-        let b = Place.block, w = Board.size.width
-        for j in 0..<Board.rows {
-            let n = CGFloat(max(0, j - Board.rows + 3)) * b, y = CGFloat(j) * b // the last two rows are shorter, for round corners
-            box(n, y, w - 2 * n, b, Pen.black)
-            box(n, y, b, b, Pen.edge)
-            box(w - n - b, y, b, b, Pen.edge)
+    func board(_ row: Row) {
+        let w = Board.size.width, all = Board.cards.count
+        if row.count == 0 { words(row.note, CGRect(x: 60, y: 72, width: w - 120, height: 34), white: 0.6, size: 13, middle: true) } else if !row.note.isEmpty {
+            words(row.note, CGRect(x: 20, y: 121, width: w - 40, height: 15), white: 0.72, size: 11, middle: true)
+        } else if row.count > all { // there is more: scroll
+            let long: CGFloat = 48, part = long * CGFloat(all) / CGFloat(row.count), x = (w - long) / 2
+            box(x, 127, long, 2, 0x2e2e30)
+            box(x + (long - part) * CGFloat(row.first) / CGFloat(row.count - all), 127, part, 2, 0x8c8c90)
         }
-        box(2 * b, Board.size.height - b, w - 4 * b, b, Pen.edge)
-        for i in stride(from: 6, to: w - 6, by: 9) { box(i, Board.line, b, b, Pen.edge) }
-        for (name, y, part, r) in [("PICTURES", 12, pictures, Board.pictures[0]), ("TEXTS", 105, texts, Board.texts[0])] as [(String, CGFloat, Part, CGRect)] {
-            text(24, y, name, Pen.soft)
-            if part.count > 5 { text(w - 24, y, "\(min(part.first + 5, part.count)) OF \(part.count)", Pen.soft, toLeft: true) } // there is more: scroll
-            if part.count == 0 { words(part.note, CGRect(x: 24, y: r.minY + 3, width: 414, height: 40), white: 0.55) }
-        }
-        if pictures.blocked, pictures.count > 0 { words(pictures.note, CGRect(x: 100, y: 9, width: 338, height: 16), white: 0.72, size: 11) }
     }
 
-    func picture(_ image: CGImage?, aimed: Bool, copied: Bool) {
-        let r = Board.inner
-        box(0, 0, r.width + 6, r.height + 6, aimed || copied ? Pen.chalk : Pen.frame)
-        box(r.minX, r.minY, r.width, r.height, 0x141414)
-        if let image {
-            g.saveGState()
-            g.translateBy(x: 0, y: r.minY + r.maxY); g.scaleBy(x: 1, y: -1) // pictures count from the bottom
-            g.draw(image, in: r)
-            g.restoreGState()
-        }
+    func picture(_ i: CGImage?, aimed: Bool, copied: Bool) { image(i, in: CGRect(origin: .zero, size: Board.cards[0].size), corner: 9); ring(aimed, copied) }
+
+    func text(_ s: String, aimed: Bool, copied: Bool) {
+        let c = Board.cards[0].size
+        image(nil, in: CGRect(origin: .zero, size: c), corner: 9)
+        words(s, CGRect(x: 9, y: 8, width: c.width - 18, height: c.height - 15), white: aimed ? 1 : 0.8, size: 11)
+        ring(aimed, copied)
+    }
+
+    /// A line around the card under the mouse, and a word when it was copied.
+    private func ring(_ aimed: Bool, _ copied: Bool) {
+        let r = CGRect(origin: .zero, size: Board.cards[0].size)
         if copied {
-            box(r.minX, r.maxY - 16, r.width, 16, Pen.black)
-            text(r.midX - Self.width("COPIED") / 2, r.maxY - 13, "COPIED", Pen.chalk)
+            g.addPath(CGPath(roundedRect: r, cornerWidth: 9, cornerHeight: 9, transform: nil))
+            g.setFillColor(CGColor(gray: 0, alpha: 0.72)); g.fillPath()
+            words("Copied", CGRect(x: 0, y: 28, width: r.width, height: 17), white: 1, size: 12, middle: true)
         }
+        guard aimed || copied else { return }
+        g.addPath(CGPath(roundedRect: r.insetBy(dx: 0.75, dy: 0.75), cornerWidth: 8.25, cornerHeight: 8.25, transform: nil))
+        g.setStrokeColor(CGColor(gray: 0.84, alpha: 1)); g.setLineWidth(1.5); g.strokePath()
     }
 
-    func line(_ s: String, aimed: Bool, copied: Bool) {
-        let r = Board.texts[0]
-        box(0, r.height - 1.5, r.width, 1.5, Pen.edge)
-        if aimed || copied { box(0, 5, 3, 15, Pen.chalk) }
-        words(s, CGRect(x: 12, y: 4, width: r.width - (copied ? 66 : 12), height: 18), white: aimed || copied ? 1 : 0.72)
-        if copied { text(r.width, 8, "COPIED", Pen.chalk, toLeft: true) }
+    func saved(_ s: String, _ picture: CGImage?) {
+        image(picture, in: CGRect(x: 18, y: 42, width: 48, height: 32), corner: 6)
+        words(s, CGRect(x: 78, y: 50, width: Board.saved.width - 92, height: 17), white: 0.86, size: 13)
     }
 }

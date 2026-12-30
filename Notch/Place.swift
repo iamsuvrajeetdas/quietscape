@@ -2,7 +2,6 @@ import Foundation
 
 /// Where the board goes, worked out from what macOS says about the notch. In screen coordinates.
 struct Place: Equatable {
-    static let block: CGFloat = 3
     let notch: CGRect
 
     /// `bar` is the height of the menu bar. `left` and `right` are its free parts beside the notch.
@@ -11,8 +10,11 @@ struct Place: Equatable {
         notch = CGRect(x: left.maxX, y: screen.maxY - bar, width: right.minX - left.maxX, height: bar)
     }
 
-    /// The board hangs from the lower edge of the menu bar, in the middle of the notch.
+    /// The board grows out of the notch, so it starts at the top of the screen too.
     func board(_ size: CGSize) -> CGRect {
-        CGRect(x: notch.midX - size.width / 2, y: notch.minY - size.height, width: size.width, height: size.height)
+        CGRect(x: notch.midX - size.width / 2, y: notch.maxY - size.height, width: size.width, height: size.height)
     }
+
+    /// The notch and a little room below it. Not beside it, because the menu bar is there.
+    var near: CGRect { CGRect(x: notch.minX, y: notch.minY - Rim.near, width: notch.width, height: notch.height + Rim.near) }
 }

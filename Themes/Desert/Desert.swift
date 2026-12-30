@@ -4,6 +4,7 @@ let desert = Theme(
     id: "desert-dunes", name: "Desert Vivid", icon: "moon.stars",
     mood: "Wind over the great dunes at eight in the evening",
     ground: rgb(16, 19, 29),
+    rim: [0xe0955a, 0xe8bd6a, 0xe0955a, 0xd0567a, 0x7a6ad8, 0xd0567a],
     animation: { Cycle(Dunes($0).l.p) },
     bar: stubbornCamel)
 

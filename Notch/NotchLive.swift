@@ -17,7 +17,7 @@ func runLive() -> Never {
     /// Which of our windows would macOS give a click at this point to?
     func hit(_ x: CGFloat, _ y: CGFloat) -> NSWindow? {
         let n = NSWindow.windowNumber(at: NSPoint(x: x, y: y), belowWindowWithWindowNumber: 0)
-        return [notch.sensor, notch.board].first { $0.windowNumber == n }
+        return [notch.rim, notch.sensor, notch.board].first { $0.windowNumber == n }
     }
     func send(_ type: NSEvent.EventType, to p: Panel, at s: CGPoint) {
         p.sendEvent(NSEvent.mouseEvent(with: type, location: p.convertPoint(fromScreen: s), modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
@@ -48,15 +48,19 @@ func runLive() -> Never {
     shoot("First.png", 0.3)
 
     let far = CGPoint(x: 300, y: 300)
-    (notch.mouse, notch.pasteboard, notch.folder) = ({ far }, clipboard, { dir })
+    (notch.mouse, notch.pasteboard, notch.folder, notch.mayWatch) = ({ far }, clipboard, { dir }, { true })
+    notch.rim.colors = themes[0].rim
     app.finishLaunching()
     notch.start()
     wait(0.5)
     guard let n = notch.place?.notch else { print("No notch on this Mac."); exit(1) }
     let top = CGPoint(x: n.midX, y: n.maxY)
     let beside = [(n.minX - 2, n.midY), (n.maxX + 2, n.midY), (n.minX - 4, n.minY + 1), (n.minX - 20, n.midY), (n.maxX + 60, n.midY)]
-    func free(_ when: String) { expect("clicks beside the notch reach the menu bar, \(when)", beside.allSatisfy { hit($0.0, $0.1) == nil }) }
-    expect("closed shows nothing", !notch.board.isVisible)
+    func free(_ when: String) { expect("clicks beside and below the notch reach the menu bar and the apps, \(when)", (beside + [(n.midX, n.minY - 4), (n.midX, n.minY - 60)]).allSatisfy { hit($0.0, $0.1) == nil }) }
+    expect("closed shows only the light", !notch.board.isVisible && notch.rim.isVisible && notch.rim.size == .closed)
+    expect("an old screenshot is not announced", notch.rim.size == .closed)
+    expect("the light covers the notch and a little more", notch.rim.frame.contains(n) && notch.rim.frame.maxY == n.maxY)
+    expect("the shape lies exactly around the real notch", notch.rim.shapeOnScreen == CGRect(x: n.minX, y: n.minY, width: n.width, height: n.height + 6)) // 6 points above the screen hide its open end
     expect("a click on the notch reaches the notch", hit(n.midX, n.midY) === notch.sensor)
     expect("the sensor lies on the notch", n.contains(notch.sensor.frame) && notch.sensor.frame.width > n.width - 2)
     free("closed")
@@ -72,15 +76,16 @@ func runLive() -> Never {
     expect("nothing opens when the mouse only crosses", !notch.board.isVisible)
     notch.mouse = { top }; notch.sensor.surface.crossed(); wait(0.5)
     expect("resting at the top of the screen opens the board", notch.isOpen && notch.board.isVisible)
-    expect("it hangs below the menu bar", notch.board.frame.maxY <= n.minY)
-    expect("the screenshot is there", notch.shots.count == 1 && !notch.pictures[0].isHidden && notch.pictures[1].isHidden)
-    free("open")
+    expect("the shape opened with it", notch.rim.size == .open && notch.rim.shapeOnScreen.contains(notch.board.frame))
+    expect("clicks on the open board reach the board", hit(n.midX, n.minY - 60) === notch.board && hit(n.minX - 20, n.midY) === notch.board)
+    expect("clicks beside it do not", hit(notch.board.frame.minX - 4, n.midY) == nil && hit(n.midX, notch.board.frame.minY - 4) == nil)
+    expect("the screenshot is there", notch.shots.count == 1 && !notch.cards[1].isHidden && notch.cards[2].isHidden) // next to the first text
 
     clipboard.clearContents(); clipboard.setData(NSBitmapImageRep(data: sample(0.8))!.tiffRepresentation!, forType: .tiff); wait(1.8)
-    expect("a copied picture comes in while it is open", !notch.pictures[1].isHidden)
+    expect("a copied picture comes in while it is open", !notch.cards[2].isHidden)
     shoot("Second.png", 0.1); wait(2)
-    expect("a new screenshot too", notch.shots.count == 2 && !notch.pictures[2].isHidden)
-    func corner() -> NSColor? { notch.pictures[0].layer.flatMap { l in Pen.picture(Board.pictures[0].size, scale: 1) { l.render(in: $0.g) } }.flatMap { NSBitmapImageRep(cgImage: $0).colorAt(x: 6, y: 6) } }
+    expect("a new screenshot too", notch.shots.count == 2 && !notch.cards[3].isHidden)
+    func corner() -> NSColor? { notch.cards[0].layer.flatMap { l in Pen.picture(Board.cards[0].size, scale: 1) { l.render(in: $0.g) } }.flatMap { NSBitmapImageRep(cgImage: $0).colorAt(x: 6, y: 9) } }
     let second = dir.appendingPathComponent("Second.png"), made = try! fm.attributesOfItem(atPath: second.path)[.creationDate]!, old = corner()
     let edited = dir.appendingPathComponent("edited"); try! sample(0.6).write(to: edited) // the way Preview saves
     try! fm.setAttributes([.creationDate: made], ofItemAtPath: edited.path); setxattr(edited.path, "com.apple.metadata:kMDItemIsScreenCapture", [1], 1, 0, 0)
@@ -89,21 +94,28 @@ func runLive() -> Never {
     clipboard.clearContents(); clipboard.writeObjects([dir.appendingPathComponent("First.png") as NSURL]); wait(2)
     expect("a copied picture file moves to the front, not twice", notch.shelf.pictures(and: notch.shots).count == 3)
     for i in 2...8 { copy("text \(i)"); notch.poll() }
-    expect("8 texts, 5 to see", notch.shelf.texts.count == 8 && notch.texts.allSatisfy { !$0.isHidden })
+    expect("8 texts, 5 cards to see", notch.shelf.texts.count == 8 && notch.cards.allSatisfy { !$0.isHidden })
 
-    click(notch.texts[2]); wait(0.2)
+    click(notch.cards[2]); wait(0.2)
     expect("a click copies a text again", clipboard.string(forType: .string) == "text 6")
     expect("and nothing jumps away under the mouse", notch.shelf.texts.first?.content == .text("text 8"))
-    click(notch.pictures[1]); wait(0.5)
+    /// Scrolls to the newest picture and gives its card.
+    func pictureCard() -> Surface {
+        notch.poll()
+        let row = notch.shelf.row(and: notch.shots), i = row.firstIndex { if case .text = $0.content { false } else { true } }!, first = min(i, row.count - notch.cards.count)
+        scroll(99, over: notch.cards[0]); scroll(-Int32(first), over: notch.cards[0])
+        return notch.cards[i - first]
+    }
+    click(pictureCard()); wait(0.5)
     expect("a click copies a picture again", clipboard.data(forType: .png)?.prefix(4) == Data([0x89, 0x50, 0x4e, 0x47]))
     wait(1.8)
     expect("its own copies do not come back as new ones", notch.shelf.texts.count == 8 && notch.shelf.pictures(and: notch.shots).count == 3)
-    scroll(-3, over: notch.texts[0]); click(notch.texts[0]); wait(0.2)
+    scroll(99, over: notch.cards[0]); scroll(-3, over: notch.cards[0]); click(notch.cards[0]); wait(0.2)
     expect("scrolling shows older texts", clipboard.string(forType: .string) == "text 5")
-    expect("a text can be dragged out", notch.texts[0].carried() as? String == "text 5")
-    copy("just now"); click(notch.texts[1])
+    expect("a text can be dragged out", notch.cards[0].carried() as? String == "text 5")
+    copy("just now"); click(notch.cards[1])
     expect("a click does not lose what was copied a moment ago", notch.shelf.texts.contains { $0.content == .text("just now") } && clipboard.string(forType: .string) == "text 4")
-    click(notch.pictures[1]); copy("newer"); wait(0.8)
+    click(pictureCard()); copy("newer"); wait(0.8)
     expect("a slow picture does not wipe a newer copy", clipboard.string(forType: .string) == "newer")
     let passing = fm.temporaryDirectory.appendingPathComponent("quietscape-live-\(getpid()).png")
     try! sample(0.5).write(to: passing)
@@ -112,7 +124,7 @@ func runLive() -> Never {
     expect("a picture from a temporary file stays", notch.shelf.pictures(and: notch.shots).count == 4)
     try! fm.removeItem(at: dir.appendingPathComponent("First.png")); wait(2.5)
     expect("a deleted file leaves the board", notch.shelf.pictures(and: notch.shots).count == 3)
-    let files = notch.pictures.prefix(3).compactMap { $0.carried() as? URL }
+    let files = notch.shelf.pictures(and: notch.shots).compactMap { notch.carry($0) as? URL }
     expect("pictures are dragged out as files", Set(files).count == 3 && files.allSatisfy { NSImage(contentsOf: $0) != nil })
     expect("It never takes the keyboard", !notch.board.isKeyWindow && !notch.board.canBecomeKey)
     expect("It never pushes itself to the front", NSWorkspace.shared.frontmostApplication?.processIdentifier != getpid())
@@ -134,25 +146,40 @@ func runLive() -> Never {
         case 1: notch.mouse = { far }; notch.board.surface.crossed()
         case 2: copy("random \(Int.random(in: 0..<99))")
         case 3: clipboard.clearContents(); clipboard.setData(sample(CGFloat.random(in: 0...1), 60, 40), forType: .png)
-        case 4: notch.texts.randomElement()!.clicked(.zero)
-        case 5: notch.pictures.randomElement()!.clicked(.zero)
-        case 6: scroll(Int32.random(in: -9...9), over: Bool.random() ? notch.texts[0] : notch.pictures[0])
+        case 4: notch.cards.randomElement()!.clicked(.zero)
+        case 5: if !notch.isOpen { notch.rim.crossed() }
+        case 6: scroll(Int32.random(in: -9...9), over: notch.cards[0])
         case 7: shoot(name, CGFloat.random(in: 0...1))
         case 8: try? fm.removeItem(at: dir.appendingPathComponent(name))
         case 9: NotificationCenter.default.post(name: NSApplication.didChangeScreenParametersNotification, object: nil)
         default: wait(Double.random(in: 0...0.2))
         }
         wait(0.002)
-        let sane = notch.isOpen == notch.board.isVisible && !notch.board.isKeyWindow && notch.shelf.texts.count <= Shelf.texts && notch.shelf.pictures(and: notch.shots).count <= Shelf.pictures
-        let shown = !notch.isOpen || notch.texts.enumerated().allSatisfy { $0.element.isHidden == ($0.offset >= notch.shelf.texts.count) }
+        let sane = notch.isOpen == notch.board.isVisible && notch.isOpen == (notch.rim.size == .open) && !notch.board.isKeyWindow && notch.shelf.texts.count <= Shelf.texts && notch.shelf.pictures(and: notch.shots).count <= Shelf.pictures
+        let shown = !notch.isOpen || notch.cards.enumerated().allSatisfy { $0.element.isHidden == ($0.offset >= notch.shelf.row(and: notch.shots).count) }
         if !sane || !shown { wrong += 1 }
     }
     expect("8 seconds of random actions", wrong == 0)
     notch.mouse = { top }; notch.sensor.surface.crossed(); wait(1.5)
-    notch.texts[0].dragging(true); notch.mouse = { far }; notch.board.surface.crossed(); wait(1.8)
+    notch.cards[0].dragging(true); notch.mouse = { far }; notch.board.surface.crossed(); wait(1.8)
     expect("it stays open during a drag", notch.isOpen)
-    notch.texts[0].dragging(false); wait(0.3)
-    expect("and closes after it", !notch.isOpen && !notch.board.isVisible)
+    NotificationCenter.default.post(name: NSApplication.didChangeScreenParametersNotification, object: nil); wait(0.2)
+    expect("with its black shape, even if the display changes", notch.isOpen && notch.rim.size == .open)
+    notch.cards[0].dragging(false); wait(0.3)
+    expect("and closes after it", !notch.isOpen && !notch.board.isVisible && notch.rim.size == .closed)
+    free("closed again")
+    notch.mouse = { CGPoint(x: n.midX, y: n.minY - 6) }; notch.rim.crossed(); wait(0.4)
+    expect("it opens when the mouse comes near from below", notch.isOpen)
+    notch.mouse = { far }; notch.board.surface.crossed(); wait(0.4)
+    notch.mouse = { CGPoint(x: n.maxX + 6, y: n.midY) }; notch.rim.crossed(); wait(0.4)
+    expect("but not for the menu bar beside it", !notch.isOpen)
+    notch.mouse = { far }; wait(6)
+    shoot("Third.png", 0.7); wait(1.6)
+    expect("a new screenshot is announced while it is closed", notch.rim.size == .saved && !notch.isOpen)
+    free("while it says so")
+    wait(3)
+    expect("for a moment, and only once", notch.rim.size == .closed)
+    notch.rim.running = true; wait(0.5); notch.rim.running = false
     notch.mouse = { top }; notch.sensor.surface.crossed(); wait(1.8)
     notch.mouse = { far }; wait(1.8)
     expect("it closes even if macOS never says that the mouse left", !notch.isOpen)
@@ -185,14 +212,14 @@ func runLive() -> Never {
         }
         for _ in 0..<40 where cover.isRunning && !covered() { wait(0.2) }
         expect("the full screen window came up", covered()); wait(1.2)
-        expect("hidden in a full screen app", !onScreen(notch.sensor))
+        expect("hidden in a full screen app", !onScreen(notch.sensor) && !onScreen(notch.rim) && !notch.rim.occlusionState.contains(.visible))
         cover.waitUntilExit()
         wait(2)
-        expect("back afterwards", onScreen(notch.sensor))
+        expect("back afterwards", onScreen(notch.sensor) && onScreen(notch.rim) && notch.rim.shapeOnScreen.contains(n))
     }
     notch.mouse = { top }; notch.sensor.surface.crossed(); wait(0.5)
     notch.stop(); copy("after the end"); wait(1.2)
-    expect("switched off, it is gone and collects nothing", !notch.sensor.isVisible && !notch.board.isVisible && !notch.shelf.texts.contains { $0.content == .text("after the end") })
+    expect("switched off, it is gone and collects nothing", !notch.rim.isVisible && !notch.sensor.isVisible && !notch.board.isVisible && !notch.shelf.texts.contains { $0.content == .text("after the end") })
     weak var gone: Notch?
     var fresh = false
     autoreleasepool { let n = Notch(); n.pasteboard = clipboard; n.folder = { dir }; n.start(fresh: true); fresh = n.shelf.items.isEmpty; gone = n; n.stop() }

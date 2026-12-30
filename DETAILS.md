@@ -12,6 +12,7 @@ flowchart TD
     Q -- No --> D[The timer stops]
     C[You copy something or take a screenshot] --> N[Notch board, in memory only]
     N -- You rest the mouse on the notch --> B[Click to copy it again, or drag it out]
+    W2[The colors of your wallpaper] --> L[A line of light around the notch]
 ```
 
 ## The layers of the app
@@ -40,7 +41,7 @@ The core is two files, `Base/Theme.swift` and `Base/SceneView.swift`. The app an
 ## Folders
 
 - `Base/`: desktop windows, menu, pause rules, screen saver, setup and checks
-- `Notch/`: the board behind the notch
+- `Notch/`: the board behind the notch, and the light around it
 - `Style/`: pixels, shades, color cycling, the camera and the pen for top bar scenes
 - `Themes/`: one folder per wallpaper
 - `Share/`: icon, disk image and the pictures in the README

@@ -110,6 +110,8 @@ private func checkScreenshots() throws {
     expect("a file has one spelling, however macOS names it", found.first?.content, .file(Screenshots.plain(linked)))
     expect("a file in a temporary folder will not last", Screenshots.isPassing(Screenshots.plain(linked)), true)
     expect("a file on the Desktop will", Screenshots.isPassing(FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Desktop/a.png")), false)
+    let home = fm.homeDirectoryForCurrentUser
+    expect("it only watches folders that macOS does not ask about", ["Pictures/Screenshots", "Desktop", "Documents/Shots", "Downloads", "Library/Mobile Documents/x"].map { Screenshots.isOpenToAll(home.appendingPathComponent($0)) } + [Screenshots.isOpenToAll(URL(fileURLWithPath: "/Volumes/Disk"))], [true, false, false, false, false, false])
     expect("with the time they were taken", found.first?.date, at(0))
     // Files that come and go while it reads the folder once made it crash.
     let restless = Thread {
@@ -127,10 +129,27 @@ private func checkPlace() {
     let left = CGRect(x: 0, y: 1073.5, width: 762.5, height: 33.5), right = CGRect(x: 947.5, y: 1073.5, width: 762.5, height: 33.5)
     let p = Place(screen: screen, bar: 34, left: left, right: right)
     expect("the notch", p?.notch, CGRect(x: 762.5, y: 1073, width: 185, height: 34))
-    expect("the board hangs from the lower edge of the menu bar", p?.board(CGSize(width: 462, height: 273)), CGRect(x: 624, y: 800, width: 462, height: 273))
+    expect("the board grows out of the notch, from the top of the screen", p?.board(CGSize(width: 500, height: 140)), CGRect(x: 605, y: 967, width: 500, height: 140))
+    expect("it feels the mouse a little below the notch, but not beside it", p?.near, CGRect(x: 762.5, y: 1063, width: 185, height: 44))
     expect("no notch, no board", Place(screen: screen, bar: 24, left: nil, right: nil), nil)
     expect("follows the screen", Place(screen: screen.offsetBy(dx: -300, dy: 50), bar: 34, left: left.offsetBy(dx: -300, dy: 50), right: right.offsetBy(dx: -300, dy: 50))?.notch,
            p?.notch.offsetBy(dx: -300, dy: 50))
+}
+
+private func checkRim() {
+    for t in themes {
+        let b = NSBitmapImageRep(cgImage: Rim.blend(t.rim, CGSize(width: 440, height: 40))!)
+        expect("the light of \(t.name) is never white or gray, also between its colors", (0..<110).allSatisfy { x in let c = b.colorAt(x: x, y: 5)!, p = [c.redComponent, c.greenComponent, c.blueComponent]; return p.max()! - p.min()! > 0.24 }, true)
+    }
+    let i = Rim.blend(themes[0].rim, CGSize(width: 1000, height: 160))!, b = NSBitmapImageRep(cgImage: i)
+    func color(_ x: Int) -> [Int] { let c = b.colorAt(x: x, y: 20)!; return [c.redComponent, c.greenComponent, c.blueComponent].map { Int($0 * 255) } }
+    func far(_ a: Int, _ b: Int) -> Int { zip(color(a), color(b)).map { abs($0 - $1) }.max()! }
+    expect("the colors come around without a seam", (0..<140).allSatisfy { far($0, $0 + 105) <= 1 }, true)
+    expect("and melt into each other without a step", (0..<240).allSatisfy { far($0, $0 + 1) <= 18 }, true)
+    func pieces(_ p: CGPath) -> [CGPathElementType] { var a: [CGPathElementType] = []; p.applyWithBlock { a.append($0.pointee.type) }; return a }
+    let small = Rim.outline(CGSize(width: 185, height: 34), corner: 9, middle: 262), large = Rim.outline(Board.size, corner: 22, middle: 262)
+    expect("the closed shape can turn into the open one", pieces(small), pieces(large))
+    expect("every card lies on the open shape", Board.cards.allSatisfy { large.contains(CGPoint(x: $0.minX + 12, y: $0.minY)) && large.contains(CGPoint(x: $0.maxX + 12, y: $0.maxY)) }, true)
 }
 
 /// Something like a screenshot, for the pictures below.
@@ -145,8 +164,8 @@ func sample(_ hue: CGFloat, _ w: Int = 720, _ h: Int = 450) -> Data {
 
 private func checkPictures(savingTo folder: URL?) throws {
     let shot = sample(0.6), small = Picture.small(.image(shot))
-    expect("a small picture is sharp on this screen", small.map { [$0.width, $0.height] }, [144, 90])
-    expect("a very tall picture fits too", Picture.small(.image(sample(0.1, 60, 900))).map { [$0.width, $0.height] }, [144, 90])
+    expect("a small picture is sharp on this screen", small.map { [$0.width, $0.height] }, [168, 144])
+    expect("a very tall picture fits too", Picture.small(.image(sample(0.1, 60, 900))).map { [$0.width, $0.height] }, [168, 144])
     expect("broken data is no picture", Picture.small(.image(Data([1, 2, 3]))) == nil && Picture.png(.image(Data([1, 2, 3]))) == nil, true)
     expect("a PNG is handed out as it is", Picture.png(.image(shot)), shot)
     let tiff = NSBitmapImageRep(data: shot)!.tiffRepresentation!
@@ -168,28 +187,29 @@ private func checkPictures(savingTo folder: URL?) throws {
     expect("the picture behind the PDF is", Picture.attached(document([("a.pdf", paper), ("b.png", shot)])), shot)
 
     let words = ["Can we move the call to 4 pm? I have the numbers ready by then.", "https://github.com/iamsuvrajeetdas/quietscape", "नमस्ते, कल मिलते हैं", "Short", "Order 40-2231, second floor, ask for the blue box and sign for it at the desk, please"]
-    let allow = "Click here to let Quietscape see your screenshots.", empty = Pen.Part(first: 0, count: 0, note: "Take a screenshot or copy a picture, and it waits here.")
-    let noText = Pen.Part(first: 0, count: 0, note: "Copy a text, and it waits here.")
-    let states: [(String, Pen.Part, Pen.Part, Int, Int?, Int?)] = [ // pictures, texts, tail, where the mouse is, what was just copied
-        ("1-filled", .init(first: 0, count: 10, note: ""), .init(first: 0, count: 12, note: ""), 0, nil, nil), ("2-copied-picture", .init(first: 0, count: 4, note: ""), .init(first: 0, count: 5, note: ""), 1, 1, 1),
-        ("3-copied-text", .init(first: 5, count: 10, note: ""), .init(first: 3, count: 12, note: ""), 0, 5, 5), ("4-first-time", empty, noText, 0, nil, nil),
-        ("5-blocked", .init(first: 0, count: 0, note: allow, blocked: true), .init(first: 0, count: 1, note: ""), 0, 5, nil), ("6-blocked-with-copies", .init(first: 0, count: 2, note: allow, blocked: true), noText, 0, nil, nil)]
-    for (name, pictures, texts, tail, aimed, copied) in states {
+    let allow = "Click here to let Quietscape see your screenshots.", empty = "Copy something or take a screenshot, and it waits here."
+    let states: [(String, Pen.Row, Int?, Int?)] = [ // the row, where the mouse is, what was just copied
+        ("1-filled", .init(first: 0, count: 12), nil, nil), ("2-copied-picture", .init(first: 7, count: 12), 0, 0), ("3-copied-text", .init(first: 0, count: 5), 1, 1), ("4-mouse-on-a-text", .init(first: 0, count: 4), 3, nil),
+        ("5-first-time", .init(first: 0, count: 0, note: empty), nil, nil), ("6-blocked", .init(first: 0, count: 0, note: allow), nil, nil), ("7-blocked-with-copies", .init(first: 0, count: 2, note: allow), nil, nil)]
+    for (name, row, aimed, copied) in states {
         let image = Pen.picture(Board.size, scale: 2) { pen in
             let g = pen.g
-            func at(_ r: CGRect, _ paint: () -> Void) { g.saveGState(); g.translateBy(x: r.minX, y: r.minY); g.clip(to: CGRect(origin: .zero, size: r.size)); paint(); g.restoreGState() }
-            pen.board(pictures: pictures, texts: texts)
-            at(Board.cub) { pen.cub(tail: tail) }
-            for i in 0..<min(5, pictures.count) { at(Board.pictures[i]) { pen.picture(Picture.small(.image(sample(CGFloat(i) * 0.17))), aimed: aimed == i, copied: copied == i) } }
-            for i in 0..<min(5, texts.count) { at(Board.texts[i]) { pen.line(words[i], aimed: aimed == i + 5, copied: copied == i + 5) } }
+            pen.box(0, 0, Board.size.width, Board.size.height, 0)
+            pen.board(row)
+            for i in 0..<min(5, row.count) {
+                let r = Board.cards[i]
+                g.saveGState(); g.translateBy(x: r.minX, y: r.minY); g.clip(to: CGRect(origin: .zero, size: r.size))
+                if i % 2 == 0 { pen.picture(Picture.small(.image(sample(CGFloat(i) * 0.17))), aimed: aimed == i, copied: copied == i) } else { pen.text(words[i], aimed: aimed == i, copied: copied == i) }
+                g.restoreGState()
+            }
         }!
-        expect("\(name) is drawn", NSBitmapImageRep(cgImage: image).colorAt(x: 100, y: 27) != nil, true)
+        expect("\(name) is drawn", (0..<image.width / 8).contains { NSBitmapImageRep(cgImage: image).colorAt(x: $0 * 8, y: row.count > 0 ? 180 : 160)!.brightnessComponent > 0.05 }, true)
         if let folder { try NSBitmapImageRep(cgImage: image).representation(using: .png, properties: [:])!.write(to: folder.appendingPathComponent(name + ".png")) }
     }
 }
 
 func checkNotch(savingTo folder: URL?) {
-    checkKinds(); checkWebText(); checkShelf(); checkPlace()
+    checkKinds(); checkWebText(); checkShelf(); checkPlace(); checkRim()
     do { try checkScreenshots(); try checkPictures(savingTo: folder) } catch { failed += 1; print("FAILED with an error: \(error)") }
     if failed > 0 { fatalError("\(failed) of \(passed + failed) notch checks failed") }
     print("ok: notch, \(passed) checks")

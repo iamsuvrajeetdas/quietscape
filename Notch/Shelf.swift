@@ -113,6 +113,9 @@ struct Shelf {
         return Array((copied + rest).sorted { $0.date > $1.date }.prefix(Self.pictures))
     }
 
+    /// Everything in one row, newest first.
+    func row(and shots: [Item]) -> [Item] { (texts + pictures(and: shots)).sorted { $0.date > $1.date } }
+
     /// A text on one line, short enough to draw.
     static func line(_ s: String) -> String {
         s.drop { $0.isWhitespace }.prefix(300).split { $0.isWhitespace }.joined(separator: " ")

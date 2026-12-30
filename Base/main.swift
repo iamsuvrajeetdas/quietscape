@@ -62,7 +62,9 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
         guard Choice.notch else { return }
         notch = Notch()
         notch?.hide = { [weak self] in self?.toggleNotch() }
+        notch?.rim.colors = theme.rim
         notch?.start(fresh: fresh)
+        refresh()
     }
 
     @objc private func toggleNotch() {
@@ -84,6 +86,7 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     private func show(_ t: Theme, fade: Bool = false) {
         theme = t
+        notch?.rim.colors = t.rim
         status.button?.image = NSImage(systemSymbolName: t.icon, accessibilityDescription: "\(t.name) wallpaper")
         layout = currentLayout
         buildWindows(fade: fade)
@@ -143,6 +146,7 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
         DispatchQueue.main.async { [self] in // the power notification can arrive on another thread
             let ok = pauseReason == nil
             if !ok { library.rest() }
+            if let r = notch?.rim { r.running = ok && r.occlusionState.contains(.visible) }
             for w in windows { w.view.running = ok && w.window.occlusionState.contains(.visible) }
         }
     }

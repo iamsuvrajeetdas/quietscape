@@ -3,10 +3,18 @@ import UniformTypeIdentifiers
 
 /// Finds the screenshots that macOS saved. It reads the folder itself, because Spotlight only knows a new file after a while.
 enum Screenshots {
-    /// The Desktop, unless another place was chosen in the screenshot options.
-    static var folder: URL {
-        let own = UserDefaults(suiteName: "com.apple.screencapture")?.string(forKey: "location").map { URL(fileURLWithPath: ($0 as NSString).expandingTildeInPath) }
-        return own ?? FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Desktop")
+    /// The place chosen in the screenshot options. macOS 27 has a name of its own for it.
+    static var chosen: URL? {
+        let set = UserDefaults(suiteName: "com.apple.screencapture")
+        return (set?.string(forKey: "location-screenshot") ?? set?.string(forKey: "location")).map { URL(fileURLWithPath: ($0 as NSString).expandingTildeInPath) }
+    }
+    /// The Desktop, unless another place was chosen.
+    static var folder: URL { chosen ?? FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Desktop") }
+
+    /// For the others macOS asks the user first, and that question must not come out of nowhere.
+    static func isOpenToAll(_ folder: URL) -> Bool {
+        let home = plain(FileManager.default.homeDirectoryForCurrentUser).path, here = plain(folder).path + "/"
+        return here.hasPrefix(home + "/") && !["Desktop", "Documents", "Downloads", "Library"].contains { here.hasPrefix("\(home)/\($0)/") }
     }
 
     /// Throws when macOS does not let the app into the folder.

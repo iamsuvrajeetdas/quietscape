@@ -20,6 +20,7 @@ Never bend the style to fit an idea. If the idea breaks a rule, name the rule an
 ## 2. Build it
 
 - Copy the shape of `Themes/AmazonVivid/AmazonVivid.swift`.
+- Fill in `rim`: 4 to 6 strong colors from the picture, for the light around the notch. They blend into each other and the last one into the first. Put a color between two that would turn gray, such as teal between blue and yellow. The check finds gray.
 - Choose the view first: read "The view" in `STYLE.md`. Paint the ground with `Land` and a `Camera`, as `Themes/Desert/Desert.swift` does.
 - Draw into `Pixels` with `Shades`. Mark the one material that moves with `cycle`, or let something small pass with `fall`. Hand the result to `Cycle`.
 - Use `noise` and `rough` instead of random numbers, so the picture is the same every time.
