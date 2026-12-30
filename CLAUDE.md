@@ -15,6 +15,9 @@ Follow `.claude/skills/new-wallpaper/SKILL.md`. Each wallpaper is one complete p
 - Disk image for other Macs: `./install.sh --dmg`
 - Publish to everyone: raise `version` in `install.sh`, commit, push, then `./install.sh --release <file with the release notes>`. It installs itself on every Mac within about a day, so only do this when the owner asks for that release.
 
+## After a change that a user can notice
+Follow `.claude/skills/verify-quietscape/SKILL.md`: test the features you touched in the real app, and update its feature map in the same commit.
+
 ## Where things go
 The layers, from top to bottom: app, notch board and screen saver, then the core (`Base/Theme.swift` and `Base/SceneView.swift`), then `Themes/`, then `Style/`. A theme uses only `Style/`. `DETAILS.md` has the diagram. Keep it true when you move something.
 

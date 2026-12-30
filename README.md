@@ -4,7 +4,7 @@
 
 <h3>Moving wallpapers for your Mac that barely touch the battery</h3>
 
-If your Mac has a notch, it also becomes a place to find what you copied.
+If your Mac has a notch, it also holds what you copied and your latest screenshots.
 
 <a href="https://github.com/iamsuvrajeetdas/quietscape/releases/latest/download/Quietscape.dmg"><img src="Share/download.svg" alt="Download for Mac" width="300"></a>
 
@@ -52,7 +52,7 @@ Click <b>Open Anyway</b> again. Then type your Mac's password or use Touch ID.
 
 <h3>5. Pick a wallpaper</h3>
 
-You're done. Switch any time with the icon in the menu bar.
+You're done. [Switch any time](#switch-between-them) with the icon in the menu bar.
 
 </div>
 
@@ -87,15 +87,21 @@ Clone https://github.com/iamsuvrajeetdas/quietscape, read its README.md, then ru
 
 | Wallpaper | What moves | Processor | Power | Memory |
 |---|---|---|---|---|
-| Park Street Vivid | Christmas lights | 0.2% | 0.3&nbsp;mW | 17&nbsp;MB |
-| Paddy Fields Vivid | Wind in the rice | 0.2% | 0.3&nbsp;mW | 18&nbsp;MB |
-| Amazon Vivid | The river | 0.2% | 0.3&nbsp;mW | 12&nbsp;MB |
-| Snow Vivid | Falling snow | 0.2% | 0.3&nbsp;mW | 18&nbsp;MB |
-| Rice Terraces Vivid | Water in the fields | 0.2% | 0.3&nbsp;mW | 16&nbsp;MB |
-| Jodhpur Vivid | The lake | 0.2% | 0.3&nbsp;mW | 10&nbsp;MB |
-| Desert Vivid | Blowing sand | 0.2% | 0.3&nbsp;mW | 15&nbsp;MB |
+| Park Street Vivid | Christmas lights | 0.4% | 1.1&nbsp;mW | 21&nbsp;MB |
+| Paddy Fields Vivid | Wind in the rice | 0.5% | 1.1&nbsp;mW | 22&nbsp;MB |
+| Amazon Vivid | The river | 0.5% | 1.2&nbsp;mW | 16&nbsp;MB |
+| Snow Vivid | Falling snow | 0.5% | 1.1&nbsp;mW | 22&nbsp;MB |
+| Rice Terraces Vivid | Water in the fields | 0.5% | 1.0&nbsp;mW | 20&nbsp;MB |
+| Jodhpur Vivid | The lake | 0.4% | 1.2&nbsp;mW | 14&nbsp;MB |
+| Desert Vivid | Blowing sand | 0.5% | 1.1&nbsp;mW | 19&nbsp;MB |
 
-This is what Quietscape 1.5 itself uses on a MacBook Air M4, with the notch board on. Processor means the share of one core. [How it was measured](DETAILS.md#measured)
+This is what Quietscape 1.6 itself uses on a MacBook Air M4, with the light moving around the notch. Processor means the share of one core. [How it was measured](DETAILS.md#measured)
+
+### Switch between them
+
+Click the menu bar icon and pick a name, or choose **Show All Wallpapers…** to see them all. The one on your desktop is large and moves. Click another one to switch.
+
+<img src="Share/window.png" alt="The wallpaper window: Jodhpur Vivid large on the left, all seven wallpapers small on the right" width="750">
 
 ## Updates
 
@@ -113,9 +119,24 @@ If yours didn't change, click the menu bar icon and then Choose Quietscape as Sc
 
 ## The notch
 
-A thin line of light runs around the notch, in the colors of your wallpaper. Move the mouse to the notch and it opens. Your last copied texts, pictures and screenshots are there in one row. Click one to copy it again, or drag it into another app. Drop a picture or a text on the notch and it joins the row until you quit the app. If your screenshots go to a folder of their own, a new one shows up the moment macOS saves it.
+A thin line of light runs around the notch, in the colors of your wallpaper. Move the mouse to the notch and it opens. Your last copied texts, pictures and screenshots are there in one row.
+
+- **Click** one to copy it again, or **drag** it into another app.
+- **Drop** a picture or a text on the notch to add it. It stays until you quit.
+- **Screenshots** show up by themselves.
 
 <img src="Share/notch.png" alt="The open notch with three pictures and a link in one row" width="524">
+
+### See screenshots at once
+
+Give your screenshots a folder of their own, and the notch shows each new one the moment macOS saves it:
+
+1. Press Cmd+Shift+5 and click **Options**.
+2. Under Save to, choose **Other Location** and make a folder in Pictures, such as Screenshots.
+
+macOS saves a screenshot about 5 seconds after you take it, when the small preview in the corner is gone. If you can't wait, drag that preview onto the notch, and it is saved in that folder.
+
+### Your privacy
 
 Your copies never leave your Mac. They are gone when you quit or when an update is installed. Copies that a password app marks as secret are skipped. A password copied from anywhere else shows up on the board like any other text. macOS asks once if Quietscape may see your Desktop, because screenshots are saved there. To switch the board off, click the menu bar icon and then Notch Board.
 
@@ -129,4 +150,4 @@ Click the menu bar icon, then Remove Quietscape. Your old wallpaper and screen s
 
 ## For developers
 
-[DETAILS.md](DETAILS.md) explains how it works, how to build it and how to add your own wallpaper. The license is [MIT](LICENSE).
+[DETAILS.md](DETAILS.md) explains how it works, how to build it and how to add your own wallpaper. The [feature list](.claude/skills/verify-quietscape/features/README.md) shows everything the app can do and how each part is tested. The license is [MIT](LICENSE).

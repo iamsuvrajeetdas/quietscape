@@ -64,6 +64,10 @@ This also runs the checks and starts the app. These only test or package it:
 ./install.sh --dmg              # makes Quietscape.dmg, needs uv
 ```
 
+## Test a feature
+
+The [feature list](.claude/skills/verify-quietscape/features/README.md) says what the app can do, and how to test each feature in the real app. Claude Code follows it by itself. Change the list together with the feature.
+
 ## Add a wallpaper
 
 Copy `Themes/AmazonVivid/`, change it, and add it to `Themes/All.swift`. Fill in the layers and the card in [STYLE.md](STYLE.md) before you draw. The checks tell you which rule a wallpaper breaks. With Claude Code you can also just ask for one in this folder.
@@ -84,7 +88,9 @@ macOS has no official way for an app to choose the screen saver, so Quietscape e
 
 A picture you drag out of the board is first saved in a temporary folder, because most apps want a file. That folder is emptied when you quit.
 
-The app also looks at the clipboard twice a second, because macOS sends no message when you copy. For a screenshot folder of your own macOS does send one, so a new picture shows at once. macOS saves a screenshot only after its small preview in the corner is gone, about 5 seconds. If you drag that preview onto the notch, the app saves it in that folder. A folder inside Desktop, Documents or Downloads is only read while the board is open. It skips copies from your iPhone.
+The app also looks at the clipboard twice a second, because macOS sends no message when you copy. It skips copies from your iPhone.
+
+For a screenshot folder of your own macOS does send one, so a new picture shows at once. macOS saves a screenshot only after its small preview in the corner is gone, about 5 seconds. If you drag that preview onto the notch, the app saves it in that folder. A folder inside Desktop, Documents or Downloads is only read while the board is open.
 
 ## Updates
 
@@ -107,6 +113,6 @@ If you build your own copy, make your own key with `Share/Key.swift` and change 
 
 ## Measured
 
-The table in the README shows version 1.5, measured on 26 Dec 2026 on a MacBook Air M4. All seven wallpapers ran at once for 12 seconds, three times, with the notch board on and the memory setting of the installed app. Each number is the middle one of the three. The numbers cover Quietscape itself. The screen and the system's own drawing are not included.
+The table in the README shows version 1.6, measured on 30 Dec 2026 on a MacBook Air M4. All seven wallpapers ran at once for 12 seconds, three times, each in a test program with its own notch board and the light moving and the memory setting of the installed app. Each number is the middle one of the three. The numbers cover Quietscape itself. The screen and the system's own drawing are not included.
 
-The top bar scenes and an open notch board use more for a few seconds. Copied pictures take up to 10 MB more.
+Without the light it is about 0.3% of one core. The top bar scenes and an open notch board use more for a few seconds. Copied pictures take up to 10 MB more.
