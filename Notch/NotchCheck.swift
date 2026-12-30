@@ -108,12 +108,19 @@ private func checkScreenshots() throws {
     try make(".Screenshot hidden.png", 3, shot: true)
     let found = try Screenshots.newest(5, in: dir)
     expect("the newest 5 screenshots, no other files, no recordings", found.map { if case .file(let f) = $0.content { f.lastPathComponent } else { "" } }, (0..<5).map { "Screenshot \($0).png" })
+    let every = try Screenshots.newest(20, in: dir, all: true)
+    expect("in a folder of its own, every picture counts, but no recording", every.count == 9 && every.contains { if case .file(let f) = $0.content { f.lastPathComponent == "Holiday.png" } else { false } }, true)
+    expect("by the time it came in, not the time it was taken", every.allSatisfy { abs($0.date.timeIntervalSinceNow) < 60 }, true)
     let linked = (dir as NSURL).fileReferenceURL()!.appendingPathComponent("Screenshot 0.png")
     expect("a file has one spelling, however macOS names it", found.first?.content, .file(Screenshots.plain(linked)))
     expect("a file in a temporary folder will not last", Screenshots.isPassing(Screenshots.plain(linked)), true)
     expect("a file on the Desktop will", Screenshots.isPassing(FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Desktop/a.png")), false)
     let home = fm.homeDirectoryForCurrentUser
     expect("it only watches folders that macOS does not ask about", ["Pictures/Screenshots", "Desktop", "Documents/Shots", "Downloads", "Library/Mobile Documents/x"].map { Screenshots.isOpenToAll(home.appendingPathComponent($0)) } + [Screenshots.isOpenToAll(URL(fileURLWithPath: "/Volumes/Disk"))], [true, false, false, false, false, false])
+    expect("the home folder and Pictures hold other pictures too", [home, home.appendingPathComponent("Pictures"), home.appendingPathComponent("Pictures/Screenshots")].map(Screenshots.isMixed), [true, true, false])
+    let saved = dir.appendingPathComponent("Saved")
+    try fm.createDirectory(at: saved, withIntermediateDirectories: true)
+    expect("saving twice keeps both", (0..<2).map { _ in Screenshots.save(dir.appendingPathComponent("Holiday.png"), in: saved) } + [try fm.contentsOfDirectory(atPath: saved.path).sorted() == ["Holiday 2.png", "Holiday.png"]], [true, true, true])
     expect("with the time they were taken", found.first?.date, at(0))
     // Files that come and go while it reads the folder once made it crash.
     let restless = Thread {

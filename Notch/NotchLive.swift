@@ -124,6 +124,31 @@ func runLive() -> Never {
     expect("a picture from a temporary file stays", notch.shelf.pictures(and: notch.shots).count == 4)
     try! fm.removeItem(at: dir.appendingPathComponent("First.png")); wait(2.5)
     expect("a deleted file leaves the board", notch.shelf.pictures(and: notch.shots).count == 3)
+    try! sample(0.9).write(to: dir.appendingPathComponent("Put here.png")); wait(2)
+    expect("a picture that someone puts in the folder comes first", notch.shelf.pictures(and: notch.shots).first?.content == .file(Screenshots.plain(dir.appendingPathComponent("Put here.png"))))
+    try! fm.removeItem(at: dir.appendingPathComponent("Put here.png")); wait(2)
+    let drag = NSPasteboard(name: .init("\(Setup.id).drag")), loose = fm.temporaryDirectory.appendingPathComponent("quietscape-drag-\(getpid()).png"), before = notch.shelf.items.count, untouched = clipboard.changeCount
+    func drop(_ url: URL) -> Bool { drag.clearContents(); drag.writeObjects([url as NSURL]); return notch.sensor.surface.dropped!(drag) }
+    try! sample(0.05).write(to: loose) // what the small preview of a new screenshot hands over
+    expect("the notch and the board take drops", [notch.sensor, notch.board].allSatisfy { $0.surface.registeredDraggedTypes.contains(.fileURL) } && drop(loose))
+    try! fm.removeItem(at: loose); wait(1.5) // gone right after the drop
+    let landed = dir.appendingPathComponent(loose.lastPathComponent)
+    expect("a dropped preview is saved in the folder and shown, and the clipboard is untouched", fm.fileExists(atPath: landed.path) && notch.shelf.pictures(and: notch.shots).first?.content == .file(Screenshots.plain(landed)) && clipboard.changeCount == untouched && notch.shelf.items.count == before)
+    try! fm.removeItem(at: landed); wait(1)
+    var slowest = 0.0
+    for i in 0..<6 { // macOS moves a finished screenshot into the folder
+        let new = dir.appendingPathComponent("Quick \(i).png"), out = fm.temporaryDirectory.appendingPathComponent("quietscape-quick-\(getpid()).png")
+        try! sample(0.1 * CGFloat(i)).write(to: out)
+        let start = Date()
+        try! fm.moveItem(at: out, to: new)
+        while notch.shots.first?.content != .file(Screenshots.plain(new)), Date().timeIntervalSince(start) < 3 { wait(0.01) }
+        slowest = max(slowest, Date().timeIntervalSince(start))
+        try! fm.removeItem(at: new); wait(0.4)
+    }
+    print("slowest new screenshot: \(Int(slowest * 1000)) ms")
+    expect("a new screenshot is there at once", slowest < 0.25)
+    expect("a file that is no picture is refused", !drop(URL(fileURLWithPath: "/etc/hosts")))
+    drag.releaseGlobally()
     let files = notch.shelf.pictures(and: notch.shots).compactMap { notch.carry($0) as? URL }
     expect("pictures are dragged out as files", Set(files).count == 3 && files.allSatisfy { NSImage(contentsOf: $0) != nil })
     expect("It never takes the keyboard", !notch.board.isKeyWindow && !notch.board.canBecomeKey)

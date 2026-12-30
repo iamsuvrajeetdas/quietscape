@@ -6,6 +6,8 @@ final class Surface: NSView, NSDraggingSource {
     var crossed: () -> Void = {}
     var clicked: (CGPoint) -> Void = { _ in }
     var scrolled: (NSEvent, CGPoint) -> Void = { _, _ in }
+    /// Takes what is dropped here. Says no to what it cannot keep.
+    var dropped: ((NSPasteboard) -> Bool)? { didSet { registerForDraggedTypes([.fileURL, .png, .tiff, .string, .URL]) } }
     /// What a drag out of here takes along.
     var carried: () -> NSPasteboardWriting? = { nil }
     var dragging: (Bool) -> Void = { _ in }
@@ -43,6 +45,15 @@ final class Surface: NSView, NSDraggingSource {
         dragging(true)
         beginDraggingSession(with: [item], event: d, source: self)
     }
+    override func draggingEntered(_ i: NSDraggingInfo) -> NSDragOperation {
+        if i.draggingSource is Surface { return [] } // it lies here already
+        crossed()
+        return .copy
+    }
+    override func draggingExited(_ i: NSDraggingInfo?) { crossed() }
+    override func performDragOperation(_ i: NSDraggingInfo) -> Bool { dropped?(i.draggingPasteboard) ?? false }
+    override func draggingEnded(_ i: NSDraggingInfo) { crossed() }
+
     /// Only a copy, so nobody can move the screenshot itself away.
     func draggingSession(_ s: NSDraggingSession, sourceOperationMaskFor c: NSDraggingContext) -> NSDragOperation { .copy }
     func draggingSession(_ s: NSDraggingSession, endedAt p: NSPoint, operation: NSDragOperation) { dragging(false) }
@@ -95,8 +106,12 @@ final class Notch: NSObject {
     private var isDragging = false, isSearching = false
     /// Screenshots up to this moment were already announced.
     private var announced = Date()
-    /// May it look for new screenshots while the board is closed?
+    /// Is it a folder of its own? Then it may look there while the board is closed, and shows every picture in it.
     var mayWatch = { Screenshots.chosen.map(Screenshots.isOpenToAll) ?? false }
+    /// The folder, if every picture in it belongs on the board.
+    private var ownFolder: URL? { let f = folder(); return mayWatch() && !Screenshots.isMixed(f) ? f : nil }
+    /// macOS calls the moment something in the folder changes. The clock only helps out when that fails.
+    private var ear: DispatchSourceFileSystemObject?, heard: String?
     /// The folder has a queue of its own, because reading it waits as long as macOS asks for permission.
     private let folderWork = DispatchQueue(label: "\(Setup.id).folder", qos: .userInitiated, autoreleaseFrequency: .workItem),
                 work = DispatchQueue(label: "\(Setup.id).pictures", qos: .userInitiated, autoreleaseFrequency: .workItem)
@@ -112,6 +127,7 @@ final class Notch: NSObject {
         for p in [sensor, board] {
             p.surface.menu = menu // right click
             p.surface.crossed = { [weak self] in self?.mouseCrossed() }
+            p.surface.dropped = { [weak self] in self?.collect($0, dropped: true) ?? false }
         }
         rim.crossed = { [weak self] in self?.mouseCrossed() }
         sensor.surface.clicked = { [weak self] _ in
@@ -139,6 +155,7 @@ final class Notch: NSObject {
     func stop() {
         NotificationCenter.default.removeObserver(self)
         for t in [watch, settle, clock, quiet] { t?.invalidate() }
+        ear?.cancel()
         rim.running = false
         for p in [rim, sensor, board] { p.close() }
         try? FileManager.default.removeItem(at: Self.outbox)
@@ -175,25 +192,57 @@ final class Notch: NSObject {
 
     private var row: [Shelf.Item] { shelf.row(and: shots) }
 
+    /// Listens to the folder. Starts over when another folder is chosen or this one was deleted.
+    private func listen() {
+        let path = place != nil && mayWatch() ? folder().path : nil
+        if path == heard { return }
+        ear?.cancel()
+        (ear, heard) = (nil, nil)
+        guard let path, case let f = Darwin.open(path, O_EVTONLY), f >= 0 else { return }
+        let e = DispatchSource.makeFileSystemObjectSource(fileDescriptor: f, eventMask: [.write, .delete, .rename], queue: .main)
+        e.setEventHandler { [weak self, unowned e] in
+            if !e.data.isDisjoint(with: [.delete, .rename]) { self?.heard = nil; e.cancel() }
+            self?.findPictures()
+        }
+        e.setCancelHandler { Darwin.close(f) }
+        e.resume()
+        (ear, heard) = (e, path)
+    }
+
     /// Looks for a new copy. macOS has no message for that, only a number that goes up.
     func poll() {
+        listen()
         if place != nil, !isOpen, mayWatch(), folderMoved { findPictures() } // a new screenshot is announced, even while it is closed
         guard place != nil, pasteboard.changeCount != seen else { return } // without a notch it collects nothing
         seen = pasteboard.changeCount
-        let types = (pasteboard.types ?? []).map(\.rawValue), now = Date()
-        if Shelf.isSecret(types) { return } // never even read
+        collect(pasteboard)
+    }
+
+    /// Puts a copy or a drop on the board. False when it holds nothing to keep.
+    @discardableResult func collect(_ pasteboard: NSPasteboard, dropped: Bool = false) -> Bool {
+        let seen = pasteboard.changeCount, types = (pasteboard.types ?? []).map(\.rawValue), now = Date()
+        if Shelf.isSecret(types) { return false } // never even read
         var text = pasteboard.string(forType: .string) ?? pasteboard.string(forType: .URL)
         if text == nil, !types.contains("public.png"), !types.contains("public.tiff") { text = pasteboard.data(forType: .html).flatMap(Shelf.words) }
         let kind = Shelf.kind(of: types, text: text)
         let files = kind == .files ? pasteboard.readObjects(forClasses: [NSURL.self], options: [.urlReadingFileURLsOnly: true]) as? [URL] ?? [] : []
         let data = kind == .image ? pasteboard.data(forType: .png) ?? pasteboard.data(forType: .tiff) ?? pasteboard.data(forType: .rtfd).flatMap(Picture.attached) : nil
-        guard pasteboard.changeCount == seen else { return } // something newer came in between, maybe a password. The next look takes it.
+        guard pasteboard.changeCount == seen else { return false } // something newer came in between, maybe a password. The next look takes it.
         if kind == .text { add(.text(text ?? ""), at: now) }
         if let data { keep(.image(data), at: now) }
-        for (i, f) in files.prefix(Shelf.pictures).map(Screenshots.plain).enumerated() where Screenshots.isPicture(f) {
+        let pictures = files.prefix(Shelf.pictures).map(Screenshots.plain).filter(Screenshots.isPicture)
+        var kept = kind == .text || data != nil
+        for (i, f) in pictures.enumerated() {
             let date = now.addingTimeInterval(-Double(i) / 1000) // keeps their order
-            if Screenshots.isPassing(f) { keep(.file(f), at: date) } else { add(.file(f), at: date) }
+            if !Screenshots.isPassing(f) { add(.file(f), at: date) } else if !dropped { keep(.file(f), at: date) } else {
+                // The small preview of a new screenshot. macOS does not save it once it is dragged away, and may delete it right after the drop.
+                if let ownFolder, Screenshots.save(f, in: ownFolder) { kept = true; continue }
+                guard let d = try? Data(contentsOf: f), d.count <= 2 * Shelf.pictureBytes else { continue }
+                keep(.image(d), at: date)
+            }
+            kept = true
         }
+        return kept
     }
 
     /// Keeps the picture itself, as a PNG.
@@ -214,13 +263,13 @@ final class Notch: NSObject {
         if isSearching { return }
         isSearching = true
         read = folderChange
-        let shelf = shelf, folder = folder(), known = small
+        let shelf = shelf, folder = folder(), all = ownFolder != nil, known = small
         folderWork.async { [weak self] in
             // A deleted file cannot be copied again.
             let gone = shelf.items.map(\.content).filter { if case .file(let f) = $0 { !FileManager.default.fileExists(atPath: f.path) } else { false } }
             var shelf = shelf
             gone.forEach { shelf.forget($0) }
-            let found = Result { try Screenshots.newest(Shelf.pictures, in: folder) }, shots = (try? found.get()) ?? []
+            let found = Result { try Screenshots.newest(Shelf.pictures, in: folder, all: all) }, shots = (try? found.get()) ?? []
             var small: [String: (image: CGImage, changed: Date?)] = [:]
             for i in shelf.pictures(and: shots) {
                 let changed = Screenshots.changed(i.content) // someone may have drawn on it

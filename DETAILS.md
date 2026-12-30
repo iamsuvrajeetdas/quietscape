@@ -84,7 +84,7 @@ macOS has no official way for an app to choose the screen saver, so Quietscape e
 
 A picture you drag out of the board is first saved in a temporary folder, because most apps want a file. That folder is emptied when you quit.
 
-The app also looks at the clipboard twice a second, because macOS sends no message when you copy. It skips copies from your iPhone.
+The app also looks at the clipboard twice a second, because macOS sends no message when you copy. For a screenshot folder of your own macOS does send one, so a new picture shows at once. macOS saves a screenshot only after its small preview in the corner is gone, about 5 seconds. If you drag that preview onto the notch, the app saves it in that folder. A folder inside Desktop, Documents or Downloads is only read while the board is open. It skips copies from your iPhone.
 
 ## Updates
 

@@ -113,7 +113,7 @@ If yours didn't change, click the menu bar icon and then Choose Quietscape as Sc
 
 ## The notch
 
-A thin line of light runs around the notch, in the colors of your wallpaper. Move the mouse to the notch and it opens. Your last copied texts, pictures and screenshots are there in one row. Click one to copy it again, or drag it into another app.
+A thin line of light runs around the notch, in the colors of your wallpaper. Move the mouse to the notch and it opens. Your last copied texts, pictures and screenshots are there in one row. Click one to copy it again, or drag it into another app. Drop a picture or a text on the notch and it joins the row until you quit the app. If your screenshots go to a folder of their own, a new one shows up the moment macOS saves it.
 
 <img src="Share/notch.png" alt="The open notch with three pictures and a link in one row" width="524">
 
