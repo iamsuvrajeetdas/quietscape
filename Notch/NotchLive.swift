@@ -228,6 +228,29 @@ func runLive() -> Never {
     expect("and its memory is free again", gone == nil)
     clipboard.releaseGlobally()
 
+    // The window with all wallpapers. Its choice goes nowhere, so the saved one stays.
+    var picked: [String] = []
+    weak var closed: Library?
+    autoreleasepool {
+        let library = Library { picked.append($0.id) }
+        closed = library
+        library.open(current: themes[1]); wait(0.5)
+        let page = (library.window!.contentView as! NSScrollView).documentView!
+        expect("the window shows every wallpaper", library.cards.count == themes.count && library.cards.allSatisfy { page.bounds.contains($0.frame) })
+        expect("without scrolling, up to 8 of them", themes.count > 8 || page.frame.height <= library.window!.contentView!.frame.height)
+        expect("the one in use is marked", library.cards.map(\.chosen) == themes.map { $0.id == themes[1].id })
+        _ = library.cards[2].accessibilityPerformPress(); library.mark(themes[2]); wait(0.6)
+        library.allowed = false; library.windowDidBecomeKey(Notification(name: NSWindow.didBecomeKeyNotification))
+        expect("paused, the large picture stays still", !library.playing)
+        library.allowed = true
+        expect("and it goes on afterwards", library.playing == library.window!.isKeyWindow)
+        expect("a press picks another one", picked == [themes[2].id] && library.cards.filter(\.chosen).map(\.theme.id) == picked)
+        library.window!.close(); wait(0.3)
+        expect("closed, it keeps nothing", library.window == nil && library.cards.isEmpty)
+    }
+    wait(0.5)
+    expect("and its memory is free too", closed == nil)
+
     // The real clipboard and screenshots, only read and only counted.
     let types = (NSPasteboard.general.types ?? []).map(\.rawValue)
     print("the real clipboard right now: \(Shelf.kind(of: types, text: NSPasteboard.general.string(forType: .string)).map { "\($0)" } ?? "nothing it keeps"), real screenshots: \((try? Screenshots.newest(Shelf.pictures, in: Screenshots.folder).count).map(String.init) ?? "no access")")

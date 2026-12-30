@@ -145,7 +145,7 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
     @objc private func refresh() {
         DispatchQueue.main.async { [self] in // the power notification can arrive on another thread
             let ok = pauseReason == nil
-            if !ok { library.rest() }
+            library.allowed = ok
             if let r = notch?.rim { r.running = ok && r.occlusionState.contains(.visible) }
             for w in windows { w.view.running = ok && w.window.occlusionState.contains(.visible) }
         }
