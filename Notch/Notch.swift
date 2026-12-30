@@ -85,7 +85,8 @@ final class Notch: NSObject {
 
     private(set) var place: Place?, isOpen = false, shelf = Shelf(), shots: [Shelf.Item] = [], blocked = false
     private var small: [String: (image: CGImage, changed: Date?)] = [:], watch: Timer?, settle: Timer?, clock: Timer?, quiet: Timer?
-    private var first = 0, rolled: CGFloat = 0
+    private(set) var first = 0
+    private var rolled: CGFloat = 0
     private var copied: (key: String, until: Date)?
     /// The last change of the clipboard that it has seen, and the last change of the folder.
     private var seen = -1, read: Date?
@@ -152,7 +153,7 @@ final class Notch: NSObject {
         s.paint = { [weak self, weak s] pen in
             guard let self, let s, let i = item() else { return }
             let done = self.copied?.key == i.key
-            if case .text(let t) = i.content { pen.text(Shelf.line(t), aimed: s.aimed, copied: done) } else { pen.picture(self.small[i.key]?.image, aimed: s.aimed, copied: done) }
+            if case .text(let t) = i.content { pen.text(Shelf.line(t), size: s.bounds.size, aimed: s.aimed, copied: done) } else { pen.picture(self.small[i.key]?.image, aimed: s.aimed, copied: done) }
         }
         s.clicked = { [weak self] _ in if let i = item() { self?.copy(i) } }
         s.carried = { [weak self] in item().flatMap { self?.carry($0) } }
@@ -378,12 +379,19 @@ final class Notch: NSObject {
     // MARK: Painting
 
     private func redraw() {
-        first = max(0, min(first, row.count - cards.count))
-        for (i, s) in cards.enumerated() { s.isHidden = i >= row.count }
+        let texts = row.map(\.isText)
+        first = max(0, min(first, Board.last(texts: texts)))
+        let places = Board.layout(texts: Array(texts.dropFirst(first)))
+        let m = mouse(), here = CGPoint(x: m.x - board.frame.minX, y: board.frame.maxY - m.y)
+        for (i, s) in cards.enumerated() {
+            s.isHidden = i >= places.count
+            if !s.isHidden { s.frame = places[i] }
+            s.aimed = !s.isHidden && s.frame.contains(here) // a card can move under a still mouse
+        }
         for s in [board.surface] + cards { s.needsDisplay = true }
     }
 
     private func paintBoard(_ pen: Pen) {
-        pen.board(.init(first: first, count: row.count, note: blocked ? "Click here to let Quietscape see your screenshots." : row.isEmpty ? "Copy something or take a screenshot, and it waits here." : ""))
+        pen.board(.init(first: first, count: row.count, last: Board.last(texts: row.map(\.isText)), note: blocked ? "Click here to let Quietscape see your screenshots." : row.isEmpty ? "Copy something or take a screenshot, and it waits here." : ""))
     }
 }

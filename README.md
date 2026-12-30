@@ -115,7 +115,7 @@ If yours didn't change, click the menu bar icon and then Choose Quietscape as Sc
 
 A thin line of light runs around the notch, in the colors of your wallpaper. Move the mouse to the notch and it opens. Your last copied texts, pictures and screenshots are there in one row. Click one to copy it again, or drag it into another app.
 
-<img src="Share/notch.png" alt="The open notch with three pictures and two texts in one row" width="524">
+<img src="Share/notch.png" alt="The open notch with three pictures and a link in one row" width="524">
 
 Your copies never leave your Mac. They are gone when you quit or when an update is installed. Copies that a password app marks as secret are skipped. A password copied from anywhere else shows up on the board like any other text. macOS asks once if Quietscape may see your Desktop, because screenshots are saved there. To switch the board off, click the menu bar icon and then Notch Board.
 

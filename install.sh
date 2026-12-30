@@ -66,7 +66,7 @@ strip -x $new/Contents/MacOS/Quietscape $saver/Contents/MacOS/Quietscape
 if [ "$1" = --dmg ] || [ "$1" = --release ]; then
     mkdir -p build/Icon.iconset
     cp Share/Pictures.swift build/main.swift # Swift only allows loose code in a file with this name
-    swiftc -O -swift-version 5 build/main.swift $shared Notch/Art.swift Notch/Rim.swift Notch/Place.swift -o build/pictures && build/pictures build
+    swiftc -O -swift-version 5 build/main.swift $shared Notch/Art.swift Notch/Shelf.swift Notch/Rim.swift Notch/Place.swift -o build/pictures && build/pictures build
     uv run --no-project --quiet --with pillow==12.0.0 Share/shrink.py # fewer colors, so the pictures take a third of the room
     iconutil -c icns build/Icon.iconset -o Share/Icon.icns
     [ "$1" = --release ] && git checkout -q -- Share # a release ships exactly what was committed

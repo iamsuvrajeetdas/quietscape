@@ -184,13 +184,14 @@ save(draw(1710, 640, 1) { c in
 save(Pen.picture(CGSize(width: Board.size.width + 24, height: Board.size.height + 12), scale: 2) { pen in
     let g = pen.g, path = Rim.outline(Board.size, corner: 22, middle: Board.size.width / 2 + 12)
     g.saveGState(); g.addPath(path); g.setLineWidth(4); g.replacePathWithStrokedPath(); g.clip()
-    g.draw(Rim.blend(jodhpur.rim, CGSize(width: 524, height: 152))!, in: CGRect(x: 0, y: 0, width: 524, height: 152)); g.restoreGState()
+    g.translateBy(x: 262, y: 0); g.scaleBy(x: 1, y: Rim.flat)
+    g.draw(Rim.blend(jodhpur.rim)!, in: CGRect(x: -Rim.wheel / 2, y: -Rim.wheel / 2, width: Rim.wheel, height: Rim.wheel)); g.restoreGState()
     g.addPath(path); g.setFillColor(CGColor(gray: 0, alpha: 1)); g.fillPath()
     g.translateBy(x: 12, y: 0)
-    pen.board(.init(first: 0, count: 9))
-    for (i, r) in Board.cards.enumerated() {
+    pen.board(.init(first: 0, count: 9, last: 5))
+    for (i, r) in Board.layout(texts: [false, true, false, false]).enumerated() {
         g.saveGState(); g.translateBy(x: r.minX, y: r.minY)
-        if i % 2 == 0 { pen.picture(shots[i], aimed: false, copied: false) } else { pen.text(words[i], aimed: i == 1, copied: false) }
+        if i != 1 { pen.picture(shots[i], aimed: false, copied: false) } else { pen.text(words[i], size: r.size, aimed: true, copied: false) }
         g.restoreGState()
     }
 }!, "Share/notch.png")

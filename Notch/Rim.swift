@@ -8,18 +8,20 @@ final class Rim: NSPanel {
     static let edge: CGFloat = 12
     /// How far below the notch it feels the mouse.
     static let near: CGFloat = 10
-    /// The colors repeat after this many points, and slide this far at each step.
-    private static let period: CGFloat = 420, step: CGFloat = 1.5
+    /// The colors lie on a wheel behind the shape, with its middle at the top of the notch. It is pressed flat, because the notch is, or the light would race along the bottom.
+    static let wheel: CGFloat = 860, flat: CGFloat = 1 / 2.2
+    /// How far the wheel turns ten times a second. Once around takes a minute.
+    private static let step = CGFloat.pi * 2 / 600
 
     var crossed: () -> Void { get { sense.crossed } set { sense.crossed = newValue } }
-    /// The colors of the wallpaper, from left to right. After the last one comes the first again.
-    var colors: [Int] = [] { didSet { if colors != oldValue { tint.contents = Self.blend(colors, tint.bounds.size) } } }
+    /// The colors of the wallpaper, one after the other around the wheel. After the last one comes the first again.
+    var colors: [Int] = [] { didSet { if colors != oldValue { tint.contents = Self.blend(colors) } } }
     /// The light moves only while someone can see it.
     var running = false {
         didSet {
             guard running != oldValue else { return }
             timer?.invalidate()
-            timer = running ? .scheduledTimer(withTimeInterval: 0.1, repeats: true) { [weak self] _ in self?.slide() } : nil
+            timer = running ? .scheduledTimer(withTimeInterval: 0.1, repeats: true) { [weak self] _ in self?.turn() } : nil
             timer?.tolerance = 0.03
         }
     }
@@ -36,14 +38,14 @@ final class Rim: NSPanel {
         override func mouseEntered(with e: NSEvent) { crossed() }
         override func mouseExited(with e: NSEvent) { crossed() }
     }
-    private let sense = Sense(), all = CALayer(), light = CALayer(), tint = CALayer(), saved = CALayer(), back = CAShapeLayer(), fill = CAShapeLayer()
+    private let sense = Sense(), all = CALayer(), light = CALayer(), press = CALayer(), tint = CALayer(), saved = CALayer(), back = CAShapeLayer(), fill = CAShapeLayer()
     /// Width and strength of each line, from the faint glow to the bright middle. Half of each lies under the black shape.
     private let lines = [(9, 0.07), (6.5, 0.12), (4.6, 0.5), (2.8, 0.75)].map { width, strength in
         let l = CAShapeLayer()
         (l.lineWidth, l.strokeColor, l.fillColor) = (width, CGColor(gray: 0, alpha: strength), nil)
         return l
     }
-    private var timer: Timer?, slid: CGFloat = 0, notch = CGSize.zero
+    private var timer: Timer?, turned: CGFloat = 0, notch = CGSize.zero
 
     init() {
         super.init(contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
@@ -64,7 +66,10 @@ final class Rim: NSPanel {
         contentView = sense
         lines.forEach(mask.addSublayer)
         light.mask = mask
-        light.addSublayer(tint)
+        light.addSublayer(press)
+        press.addSublayer(tint)
+        press.setAffineTransform(CGAffineTransform(scaleX: 1, y: Self.flat))
+        tint.bounds.size = CGSize(width: Self.wheel, height: Self.wheel)
         (back.lineWidth, back.strokeColor, back.fillColor) = (4.6, CGColor(gray: 0, alpha: 1), nil) // dark glass behind the light
         saved.opacity = 0
         for l in [back, light, fill, saved] { all.addSublayer(l) }
@@ -80,9 +85,7 @@ final class Rim: NSPanel {
         CATransaction.setDisableActions(true)
         all.frame = CGRect(x: 0, y: 0, width: w, height: h)
         light.frame = all.bounds
-        tint.bounds.size = CGSize(width: w + Self.period, height: h)
-        tint.anchorPoint = .zero
-        tint.contents = Self.blend(colors, tint.bounds.size)
+        press.position = CGPoint(x: w / 2, y: 0)
         saved.contentsScale = 2
         CATransaction.commit()
         size = .closed
@@ -152,26 +155,34 @@ final class Rim: NSPanel {
         return p
     }
 
-    private func slide() {
-        slid = (slid + Self.step).truncatingRemainder(dividingBy: Self.period)
+    /// Down the left side, along the bottom and up the right side.
+    func turn() {
+        turned = (turned + Self.step).truncatingRemainder(dividingBy: .pi * 2)
         CATransaction.begin()
         CATransaction.setDisableActions(true)
-        tint.position.x = -slid
+        tint.setAffineTransform(CGAffineTransform(rotationAngle: -turned))
         CATransaction.commit()
     }
 
-    /// The colors melting into each other, a little aslant so the sides of the shape get more than one.
-    static func blend(_ colors: [Int], _ size: CGSize) -> CGImage? {
-        guard !colors.isEmpty, size.width > 0 else { return nil }
-        let k: CGFloat = 4, w = Int(size.width / k), h = Int(size.height / k) // it is soft, so a small picture is enough
-        guard let g = CGContext(data: nil, width: w, height: h, bitsPerComponent: 8, bytesPerRow: w * 4, space: CGColorSpace(name: CGColorSpace.sRGB)!,
-                                bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue), let p = g.data?.assumingMemoryBound(to: UInt8.self) else { return nil }
-        for y in 0..<h { for x in 0..<w {
-            let t = ((CGFloat(x) + CGFloat(y) * 0.6) * k / period).truncatingRemainder(dividingBy: 1) * CGFloat(colors.count)
+    /// Where the light that is at `p` now goes with the next `steps`. For the test.
+    func follow(_ p: CGPoint, steps: Int) -> CGPoint {
+        let on = tint.convert(p, from: all)
+        for _ in 0..<steps { turn() }
+        return tint.convert(on, to: all)
+    }
+
+    /// The wheel: the colors melting into each other all the way around.
+    static func blend(_ colors: [Int]) -> CGImage? {
+        let n = 200 // it is soft, so a small picture is enough
+        guard !colors.isEmpty, let g = CGContext(data: nil, width: n, height: n, bitsPerComponent: 8, bytesPerRow: n * 4, space: CGColorSpace(name: CGColorSpace.sRGB)!,
+                                                 bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue), let p = g.data?.assumingMemoryBound(to: UInt8.self) else { return nil }
+        for y in 0..<n { for x in 0..<n {
+            let angle = atan2(CGFloat(y) + 0.5 - CGFloat(n) / 2, CGFloat(x) + 0.5 - CGFloat(n) / 2)
+            let t = (angle / (.pi * 2) + 0.5) * CGFloat(colors.count)
             let i = Int(t), f = t - CGFloat(i), s = f * f * (3 - 2 * f), a = colors[i % colors.count], b = colors[(i + 1) % colors.count]
             for c in 0..<3 {
                 let shift = 16 - 8 * c, from = CGFloat(a >> shift & 255), to = CGFloat(b >> shift & 255)
-                p[(y * w + x) * 4 + c] = UInt8((from * from + (to * to - from * from) * s).squareRoot()) // squared, or the middle turns muddy
+                p[(y * n + x) * 4 + c] = UInt8((from * from + (to * to - from * from) * s).squareRoot()) // squared, or the middle turns muddy
             }
         } }
         return g.makeImage()

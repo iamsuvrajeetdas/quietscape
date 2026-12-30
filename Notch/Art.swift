@@ -4,6 +4,24 @@ import AppKit
 enum Board {
     static let size = CGSize(width: 500, height: 140)
     static let cards = (0..<5).map { CGRect(x: 20 + 94 * $0, y: 46, width: 84, height: 72) }
+    /// Where the first cards of a row go. A text needs two places, because its words would break in one. If the next text does not fit, those that do share the rest.
+    static func layout(texts: [Bool]) -> [CGRect] {
+        var places = 0
+        let shown = texts.prefix { places += $0 ? 2 : 1; return places <= cards.count }
+        let used = shown.reduce(0) { $0 + ($1 ? 2 : 1) }, wide = shown.filter { $0 }.count, step = cards[1].minX - cards[0].minX
+        let more = shown.count < texts.count && wide > 0 ? CGFloat(cards.count - used) * step / CGFloat(wide) : 0
+        var x = cards[0].minX
+        return shown.map { text in
+            let r = CGRect(x: x, y: cards[0].minY, width: cards[0].width + (text ? step + more : 0), height: cards[0].height)
+            x = r.maxX + step - cards[0].width
+            return r
+        }
+    }
+    /// How far a row can scroll: the first card when the last one shows.
+    static func last(texts: [Bool]) -> Int {
+        var places = 0
+        return texts.count - texts.reversed().prefix { places += $0 ? 2 : 1; return places <= cards.count }.count
+    }
     /// The shape for the message about a new screenshot.
     static let saved = CGSize(width: 250, height: 88)
 }
@@ -32,11 +50,12 @@ struct Pen {
     }
 
     /// Words can be in any language, so they use the system font. What does not fit ends in dots.
-    private func words(_ s: String, _ r: CGRect, white: CGFloat, size: CGFloat, middle: Bool = false) {
+    private func words(_ s: String, _ r: CGRect, white: CGFloat, size: CGFloat, weight: NSFont.Weight = .regular, middle: Bool = false, keepsEnd: Bool = false) {
         let style = NSMutableParagraphStyle()
         style.alignment = middle ? .center : .natural
+        if keepsEnd { style.lineBreakMode = .byTruncatingHead }
         (s as NSString).draw(with: r, options: [.usesLineFragmentOrigin, .truncatesLastVisibleLine],
-                             attributes: [.font: NSFont.systemFont(ofSize: size), .foregroundColor: NSColor(white: white, alpha: 1), .paragraphStyle: style])
+                             attributes: [.font: NSFont.systemFont(ofSize: size, weight: weight), .foregroundColor: NSColor(white: white, alpha: 1), .paragraphStyle: style])
     }
 
     private func image(_ i: CGImage?, in r: CGRect, corner: CGFloat) {
@@ -55,31 +74,43 @@ struct Pen {
     // MARK: The board and what lies on it
 
     /// What the board says around its cards.
-    struct Row { let first: Int, count: Int; var note = "" }
+    struct Row { let first: Int, count: Int; var last = 0, note = "" }
 
     func board(_ row: Row) {
-        let w = Board.size.width, all = Board.cards.count
+        let w = Board.size.width
         if row.count == 0 { words(row.note, CGRect(x: 60, y: 72, width: w - 120, height: 34), white: 0.6, size: 13, middle: true) } else if !row.note.isEmpty {
             words(row.note, CGRect(x: 20, y: 121, width: w - 40, height: 15), white: 0.72, size: 11, middle: true)
-        } else if row.count > all { // there is more: scroll
-            let long: CGFloat = 48, part = long * CGFloat(all) / CGFloat(row.count), x = (w - long) / 2
+        } else if row.last > 0 { // there is more: scroll
+            let long: CGFloat = 48, part = long * CGFloat(row.count - row.last) / CGFloat(row.count), x = (w - long) / 2
             box(x, 127, long, 2, 0x2e2e30)
-            box(x + (long - part) * CGFloat(row.first) / CGFloat(row.count - all), 127, part, 2, 0x8c8c90)
+            box(x + (long - part) * CGFloat(row.first) / CGFloat(row.last), 127, part, 2, 0x8c8c90)
         }
     }
 
-    func picture(_ i: CGImage?, aimed: Bool, copied: Bool) { image(i, in: CGRect(origin: .zero, size: Board.cards[0].size), corner: 9); ring(aimed, copied) }
+    func picture(_ i: CGImage?, aimed: Bool, copied: Bool) { image(i, in: CGRect(origin: .zero, size: Board.cards[0].size), corner: 9); ring(Board.cards[0].size, aimed, copied) }
 
-    func text(_ s: String, aimed: Bool, copied: Bool) {
-        let c = Board.cards[0].size
+    /// The words start at the left and stand in the middle of the height. A link shows its site first.
+    func text(_ s: String, size c: CGSize, aimed: Bool, copied: Bool) {
         image(nil, in: CGRect(origin: .zero, size: c), corner: 9)
-        words(s, CGRect(x: 9, y: 8, width: c.width - 18, height: c.height - 15), white: aimed ? 1 : 0.8, size: 11)
-        ring(aimed, copied)
+        let w = c.width - 24, white: CGFloat = aimed ? 1 : 0.88
+        func height(_ s: String, _ size: CGFloat, lines: CGFloat) -> CGFloat {
+            let font = NSFont.systemFont(ofSize: size), line = ("A" as NSString).size(withAttributes: [.font: font]).height
+            return min(lines * line, (s as NSString).boundingRect(with: CGSize(width: w, height: 500), options: .usesLineFragmentOrigin, attributes: [.font: font]).height).rounded(.up)
+        }
+        if let (site, rest) = Shelf.link(s) {
+            let below = rest.isEmpty ? 0 : height(rest, 11, lines: 2) + 3, y = ((c.height - 16 - below) / 2).rounded()
+            words(site, CGRect(x: 12, y: y, width: w, height: 16), white: white, size: 13, weight: .semibold, keepsEnd: true) // the end of a site says whose it is
+            words(rest, CGRect(x: 12, y: y + 19, width: w, height: max(0, below - 3)), white: 0.6, size: 11)
+        } else {
+            let h = height(s, 13, lines: 3)
+            words(s, CGRect(x: 12, y: ((c.height - h) / 2).rounded(), width: w, height: h), white: white, size: 13)
+        }
+        ring(c, aimed, copied)
     }
 
     /// A line around the card under the mouse, and a word when it was copied.
-    private func ring(_ aimed: Bool, _ copied: Bool) {
-        let r = CGRect(origin: .zero, size: Board.cards[0].size)
+    private func ring(_ size: CGSize, _ aimed: Bool, _ copied: Bool) {
+        let r = CGRect(origin: .zero, size: size)
         if copied {
             g.addPath(CGPath(roundedRect: r, cornerWidth: 9, cornerHeight: 9, transform: nil))
             g.setFillColor(CGColor(gray: 0, alpha: 0.72)); g.fillPath()

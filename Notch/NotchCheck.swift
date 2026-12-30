@@ -87,6 +87,8 @@ private func checkShelf() {
     expect("a file that is gone can be forgotten", s.items.map(\.date), [at(1)])
 
     expect("a text on one line", Shelf.line("  Dear all,\n\n\tsee   you \n"), "Dear all, see you")
+    let links = ["https://www.github.com/a/b?c=1#d", "http://example.com", "see https://example.com", "https:", "mailto:a@b.c", "Hello", "http://localhost:3000/x", "https://a.com@xn--pple-43d.com/"].map { Shelf.link($0).map { $0.site + "|" + $0.rest } }
+    expect("a link shows its site first", links, ["github.com|a/b?c=1#d", "example.com|", nil, nil, nil, nil, "localhost:3000|x", "xn--pple-43d.com|"])
     expect("a very long text is cut before it is drawn", Shelf.line(String(repeating: "a", count: 1_000_000)).count <= 300, true)
 }
 
@@ -137,18 +139,25 @@ private func checkPlace() {
 }
 
 private func checkRim() {
-    for t in themes {
-        let b = NSBitmapImageRep(cgImage: Rim.blend(t.rim, CGSize(width: 440, height: 40))!)
-        expect("the light of \(t.name) is never white or gray, also between its colors", (0..<110).allSatisfy { x in let c = b.colorAt(x: x, y: 5)!, p = [c.redComponent, c.greenComponent, c.blueComponent]; return p.max()! - p.min()! > 0.24 }, true)
+    for t in themes { // once around the wheel
+        let b = NSBitmapImageRep(cgImage: Rim.blend(t.rim)!)
+        let around = (0..<360).map { a in let c = b.colorAt(x: 100 + Int(80 * cos(Double(a) * .pi / 180)), y: 100 + Int(80 * sin(Double(a) * .pi / 180)))!; return [c.redComponent, c.greenComponent, c.blueComponent] }
+        expect("the light of \(t.name) is never white or gray, also between its colors", around.allSatisfy { $0.max()! - $0.min()! > 0.24 }, true)
+        expect("the light of \(t.name) has no seam", (0..<360).allSatisfy { a in zip(around[a], around[(a + 1) % 360]).allSatisfy { abs($0 - $1) < 0.07 } }, true)
     }
-    let i = Rim.blend(themes[0].rim, CGSize(width: 1000, height: 160))!, b = NSBitmapImageRep(cgImage: i)
-    func color(_ x: Int) -> [Int] { let c = b.colorAt(x: x, y: 20)!; return [c.redComponent, c.greenComponent, c.blueComponent].map { Int($0 * 255) } }
-    func far(_ a: Int, _ b: Int) -> Int { zip(color(a), color(b)).map { abs($0 - $1) }.max()! }
-    expect("the colors come around without a seam", (0..<140).allSatisfy { far($0, $0 + 105) <= 1 }, true)
-    expect("and melt into each other without a step", (0..<240).allSatisfy { far($0, $0 + 1) <= 18 }, true)
+    let rim = Rim()
+    rim.place(Place(screen: CGRect(x: 0, y: 0, width: 1440, height: 900), bar: 32, left: CGRect(x: 0, y: 868, width: 630, height: 32), right: CGRect(x: 810, y: 868, width: 630, height: 32))!)
+    let m = rim.frame.width / 2, left = rim.follow(CGPoint(x: m - 90, y: 16), steps: 20), under = rim.follow(CGPoint(x: m, y: 32), steps: 20), right = rim.follow(CGPoint(x: m + 90, y: 16), steps: 20)
+    expect("the light goes down the left, along the bottom and up the right", left.y > 20 && under.x > m + 8 && right.y < 12, true)
+    expect("slowly", under.x < m + 40, true) // 2 seconds
     func pieces(_ p: CGPath) -> [CGPathElementType] { var a: [CGPathElementType] = []; p.applyWithBlock { a.append($0.pointee.type) }; return a }
     let small = Rim.outline(CGSize(width: 185, height: 34), corner: 9, middle: 262), large = Rim.outline(Board.size, corner: 22, middle: 262)
     expect("the closed shape can turn into the open one", pieces(small), pieces(large))
+    let rows = (0..<256).map { n in (0..<8).map { n >> $0 & 1 == 1 } }, edge = Board.cards[4].maxX
+    expect("cards never overlap or leave the board", rows.allSatisfy { let r = Board.layout(texts: $0); return !r.isEmpty && r.last!.maxX <= edge + 0.01 && zip(r, r.dropFirst()).allSatisfy { $1.minX - $0.maxX > 9.9 } }, true)
+    expect("a row with a text that goes on is full", rows.allSatisfy { let r = Board.layout(texts: $0); return !$0.prefix(r.count).contains(true) || abs(r.last!.maxX - edge) < 0.01 }, true)
+    expect("scrolled to the end, the last card shows", rows.allSatisfy { let l = Board.last(texts: $0); return l + Board.layout(texts: Array($0.dropFirst(l))).count == 8 }, true)
+    expect("a short row does not scroll", Board.last(texts: [true, false, true]), 0)
     expect("every card lies on the open shape", Board.cards.allSatisfy { large.contains(CGPoint(x: $0.minX + 12, y: $0.minY)) && large.contains(CGPoint(x: $0.maxX + 12, y: $0.maxY)) }, true)
 }
 
@@ -189,17 +198,17 @@ private func checkPictures(savingTo folder: URL?) throws {
     let words = ["Can we move the call to 4 pm? I have the numbers ready by then.", "https://github.com/iamsuvrajeetdas/quietscape", "नमस्ते, कल मिलते हैं", "Short", "Order 40-2231, second floor, ask for the blue box and sign for it at the desk, please"]
     let allow = "Click here to let Quietscape see your screenshots.", empty = "Copy something or take a screenshot, and it waits here."
     let states: [(String, Pen.Row, Int?, Int?)] = [ // the row, where the mouse is, what was just copied
-        ("1-filled", .init(first: 0, count: 12), nil, nil), ("2-copied-picture", .init(first: 7, count: 12), 0, 0), ("3-copied-text", .init(first: 0, count: 5), 1, 1), ("4-mouse-on-a-text", .init(first: 0, count: 4), 3, nil),
+        ("1-filled", .init(first: 0, count: 12, last: 8), nil, nil), ("2-copied-picture", .init(first: 8, count: 12, last: 8), 0, 0), ("3-copied-text", .init(first: 0, count: 5), 1, 1), ("4-mouse-on-a-text", .init(first: 0, count: 3), 1, nil),
         ("5-first-time", .init(first: 0, count: 0, note: empty), nil, nil), ("6-blocked", .init(first: 0, count: 0, note: allow), nil, nil), ("7-blocked-with-copies", .init(first: 0, count: 2, note: allow), nil, nil)]
     for (name, row, aimed, copied) in states {
         let image = Pen.picture(Board.size, scale: 2) { pen in
             let g = pen.g
             pen.box(0, 0, Board.size.width, Board.size.height, 0)
             pen.board(row)
-            for i in 0..<min(5, row.count) {
-                let r = Board.cards[i]
+            let texts = (0..<row.count).map { name.hasPrefix("4") ? $0 != 2 : $0 % 2 == 1 }
+            for (i, r) in Board.layout(texts: texts).enumerated() {
                 g.saveGState(); g.translateBy(x: r.minX, y: r.minY); g.clip(to: CGRect(origin: .zero, size: r.size))
-                if i % 2 == 0 { pen.picture(Picture.small(.image(sample(CGFloat(i) * 0.17))), aimed: aimed == i, copied: copied == i) } else { pen.text(words[i], aimed: aimed == i, copied: copied == i) }
+                if !texts[i] { pen.picture(Picture.small(.image(sample(CGFloat(i) * 0.17))), aimed: aimed == i, copied: copied == i) } else { pen.text(words[name.hasPrefix("4") ? i * 2 : i], size: r.size, aimed: aimed == i, copied: copied == i) }
                 g.restoreGState()
             }
         }!

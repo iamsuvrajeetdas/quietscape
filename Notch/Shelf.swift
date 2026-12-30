@@ -5,6 +5,7 @@ struct Shelf {
     enum Content: Equatable { case text(String), image(Data), file(URL) } // an image is a PNG
     struct Item: Equatable {
         let content: Content, date: Date
+        var isText: Bool { if case .text = content { true } else { false } }
         /// Finds its small picture again.
         var key: String { if case .file(let f) = content { "\(f.path) \(date.timeIntervalSinceReferenceDate)" } else { "\(date.timeIntervalSinceReferenceDate)" } }
     }
@@ -104,17 +105,24 @@ struct Shelf {
         }
     }
 
-    var texts: [Item] { items.filter { if case .text = $0.content { true } else { false } } }
+    var texts: [Item] { items.filter(\.isText) }
 
     /// Copied pictures and screenshots in one row.
     func pictures(and shots: [Item]) -> [Item] {
-        let copied = items.filter { if case .text = $0.content { false } else { true } }
+        let copied = items.filter { !$0.isText }
         let rest = shots.filter { s in !copied.contains { $0.content == s.content } }
         return Array((copied + rest).sorted { $0.date > $1.date }.prefix(Self.pictures))
     }
 
     /// Everything in one row, newest first.
     func row(and shots: [Item]) -> [Item] { (texts + pictures(and: shots)).sorted { $0.date > $1.date } }
+
+    /// The site and the rest of a copied web address. Nil for any other text. Letters that only look like others stay in code (xn--), so no site can pose as another.
+    static func link(_ s: String) -> (site: String, rest: String)? {
+        guard !s.contains(where: \.isWhitespace), let c = URLComponents(string: s), ["http", "https"].contains(c.scheme?.lowercased()), let host = c.encodedHost, !host.isEmpty else { return nil }
+        let rest = c.path.drop { $0 == "/" } + (c.query.map { "?" + $0 } ?? "") + (c.fragment.map { "#" + $0 } ?? "")
+        return ((host.hasPrefix("www.") ? String(host.dropFirst(4)) : host) + (c.port.map { ":\($0)" } ?? ""), String(rest))
+    }
 
     /// A text on one line, short enough to draw.
     static func line(_ s: String) -> String {

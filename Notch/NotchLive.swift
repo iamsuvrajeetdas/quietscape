@@ -94,15 +94,15 @@ func runLive() -> Never {
     clipboard.clearContents(); clipboard.writeObjects([dir.appendingPathComponent("First.png") as NSURL]); wait(2)
     expect("a copied picture file moves to the front, not twice", notch.shelf.pictures(and: notch.shots).count == 3)
     for i in 2...8 { copy("text \(i)"); notch.poll() }
-    expect("8 texts, 5 cards to see", notch.shelf.texts.count == 8 && notch.cards.allSatisfy { !$0.isHidden })
+    expect("8 texts, 2 of them side by side", notch.shelf.texts.count == 8 && notch.cards.map(\.isHidden) == [false, false, true, true, true])
 
-    click(notch.cards[2]); wait(0.2)
-    expect("a click copies a text again", clipboard.string(forType: .string) == "text 6")
+    click(notch.cards[1]); wait(0.2)
+    expect("a click copies a text again", clipboard.string(forType: .string) == "text 7")
     expect("and nothing jumps away under the mouse", notch.shelf.texts.first?.content == .text("text 8"))
     /// Scrolls to the newest picture and gives its card.
     func pictureCard() -> Surface {
         notch.poll()
-        let row = notch.shelf.row(and: notch.shots), i = row.firstIndex { if case .text = $0.content { false } else { true } }!, first = min(i, row.count - notch.cards.count)
+        let row = notch.shelf.row(and: notch.shots), i = row.firstIndex { !$0.isText }!, first = min(i, Board.last(texts: row.map(\.isText)))
         scroll(99, over: notch.cards[0]); scroll(-Int32(first), over: notch.cards[0])
         return notch.cards[i - first]
     }
@@ -156,7 +156,7 @@ func runLive() -> Never {
         }
         wait(0.002)
         let sane = notch.isOpen == notch.board.isVisible && notch.isOpen == (notch.rim.size == .open) && !notch.board.isKeyWindow && notch.shelf.texts.count <= Shelf.texts && notch.shelf.pictures(and: notch.shots).count <= Shelf.pictures
-        let shown = !notch.isOpen || notch.cards.enumerated().allSatisfy { $0.element.isHidden == ($0.offset >= notch.shelf.row(and: notch.shots).count) }
+        let shown = !notch.isOpen || notch.cards.filter { !$0.isHidden }.map(\.frame) == Board.layout(texts: notch.shelf.row(and: notch.shots).dropFirst(notch.first).map(\.isText))
         if !sane || !shown { wrong += 1 }
     }
     expect("8 seconds of random actions", wrong == 0)
